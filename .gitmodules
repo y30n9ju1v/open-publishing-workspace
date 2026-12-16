@@ -1,0 +1,30 @@
+[submodule "tools/asciidoc-typst"]
+	path = tools/asciidoc-typst
+	url = https://github.com/y30n9ju1v/asciidoc-typst.git
+[submodule "tools/book-orchestra"]
+	path = tools/book-orchestra
+	url = https://github.com/y30n9ju1v/book-orchestra.git
+[submodule "books/a_trip_through_the_graphics_pipeline_2011"]
+	path = books/a_trip_through_the_graphics_pipeline_2011
+	url = https://github.com/y30n9ju1v/A-trip-through-the-Graphics-Pipeline-2011.git
+[submodule "books/category_theory_for_programmers"]
+	path = books/category_theory_for_programmers
+	url = https://github.com/y30n9ju1v/Category-Theory-for-Programmers.git
+[submodule "books/computer_graphics_from_scratch"]
+	path = books/computer_graphics_from_scratch
+	url = https://github.com/y30n9ju1v/Computer-Graphics-from-Scratch.git
+[submodule "books/computer_vision"]
+	path = books/computer_vision
+	url = https://github.com/y30n9ju1v/computer-vision.git
+[submodule "books/learning_for_3d_vision"]
+	path = books/learning_for_3d_vision
+	url = https://github.com/y30n9ju1v/Learning-for-3D-Vision.git
+[submodule "books/neural_graphics"]
+	path = books/neural_graphics
+	url = https://github.com/y30n9ju1v/Neural-Graphics.git
+[submodule "books/ray_tracing_in_one_weekend"]
+	path = books/ray_tracing_in_one_weekend
+	url = https://github.com/y30n9ju1v/Ray-Tracing-in-One-Weekend.git
+[submodule "books/sicp_in_lean4"]
+	path = books/sicp_in_lean4
+	url = https://github.com/y30n9ju1v/sicp-in-lean4.git
