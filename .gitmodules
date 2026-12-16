@@ -31,3 +31,6 @@
 [submodule "books/fp_backbone_of_async"]
 	path = books/fp_backbone_of_async
 	url = https://github.com/y30n9ju1v/fp-backbone-of-async.git
+[submodule "books/learn_wgpu"]
+	path = books/learn_wgpu
+	url = https://github.com/y30n9ju1v/learn-wgpu.git

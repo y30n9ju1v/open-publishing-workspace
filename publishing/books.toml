@@ -67,3 +67,11 @@ source = "books/sicp_in_lean4/index.adoc"
 output = "output/pdf/sicp_in_lean4/book.pdf"
 cover_author = "Harold Abelson, Gerald Jay Sussman, Julie Sussman"
 cover_translator = "Yeongjun Kim"
+
+[books.learn_wgpu]
+source = "books/learn_wgpu/index.adoc"
+output = "output/pdf/learn_wgpu/book.pdf"
+cover_title = "wgpu로 배우는\n현대 그래픽스"
+cover_subtitle = "Learn wgpu 한국어 번역판"
+cover_author = "Ben Hansen (sotrh)"
+cover_translator = "Yeongjun Kim"

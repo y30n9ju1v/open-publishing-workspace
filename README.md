@@ -6,7 +6,7 @@
 
 ```text
 open-publishing-workspace/
-├── books/          # AsciiDoc 기반 오픈 도서 원고 서브모듈 (9종)
+├── books/          # AsciiDoc 기반 오픈 도서 원고 서브모듈 (10종)
 ├── tools/          # 도서 집필 오케스트레이션 및 AsciiDoc → Typst 코어 (2종)
 ├── publishing/     # 워크스페이스 출판 매니페스트(books.toml) 및 Typst CLI 어댑터
 ├── scripts/        # PDF 렌더링, 출판 위생 검사, PDF 자동 품질 검증 스크립트
@@ -26,6 +26,7 @@ open-publishing-workspace/
 | `books/computer_vision` | **컴퓨터 비전 입문** | CMU 16-385 커리큘럼 기반 학습서 | [PDF](output/pdf/computer_vision/book.pdf) | [GitHub](https://github.com/y30n9ju1v/computer-vision) |
 | `books/fp_backbone_of_async` | **비동기 프로그래밍의 함수형 뼈대** | 함수형 프로그래밍과 비동기 모델 (Python 예제 포함) | [PDF](output/pdf/fp_backbone_of_async/book.pdf) | [GitHub](https://github.com/y30n9ju1v/fp-backbone-of-async) |
 | `books/learning_for_3d_vision` | **입문자를 위한 친절한 3D 비전 딥러닝** | CMU 16-825 울트라 러닝 가이드 | [PDF](output/pdf/learning_for_3d_vision/book.pdf) | [GitHub](https://github.com/y30n9ju1v/Learning-for-3D-Vision) |
+| `books/learn_wgpu` | **wgpu로 배우는 현대 그래픽스 (Learn wgpu)** | Ben Hansen(sotrh) 원저 한국어 AsciiDoc 번역판 (MIT) | [PDF](output/pdf/learn_wgpu/book.pdf) | [GitHub](https://github.com/y30n9ju1v/learn-wgpu) |
 | `books/neural_graphics` | **뉴럴 그래픽스 독학 동반서** | CMU 15-474/674 커리큘럼 비공식 학습 가이드 | [PDF](output/pdf/neural_graphics/book.pdf) | [GitHub](https://github.com/y30n9ju1v/Neural-Graphics) |
 | `books/ray_tracing_in_one_weekend` | **주말에 끝내는 레이 트레이싱** | Peter Shirley 외 원저 한국어 번역·각색판 (Python + `viser` 에디션) | [PDF](output/pdf/ray_tracing_in_one_weekend/book.pdf) | [GitHub](https://github.com/y30n9ju1v/Ray-Tracing-in-One-Weekend) |
 | `books/sicp_in_lean4` | **컴퓨터 프로그램의 구조와 해석 (Lean 4 판)** | Abelson & Sussman 원저(SICP) Lean 4 한국어 번안판 (CC BY-SA 4.0) | [PDF](output/pdf/sicp_in_lean4/book.pdf) | [GitHub](https://github.com/y30n9ju1v/sicp-in-lean4) |

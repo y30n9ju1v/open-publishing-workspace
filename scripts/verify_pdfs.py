@@ -25,8 +25,8 @@ MANIFEST = ROOT / "publishing" / "books.toml"
 HARD_LEAK_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("raw latexmath:[", re.compile(r"latexmath:\[")),
     ("raw stem:[", re.compile(r"\bstem:\[")),
-    ("raw image::", re.compile(r"\bimage::")),
-    ("raw include::", re.compile(r"\binclude::")),
+    ("raw image::", re.compile(r"\bimage::[^\s\[]+\[")),
+    ("raw include::", re.compile(r"\binclude::[^\s\[]+\[")),
     ("unresolved citation", re.compile(r"미해결 인용|Unresolved citation")),
     ("broken xref", re.compile(r"\[(?:ch|sec|fig|tbl|app)-[0-9a-zA-Z_-]+\]")),
 ]
