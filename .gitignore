@@ -1,0 +1,6 @@
+# Workspace-owned review and local build artifacts.
+# Published PDFs under output/ are intentionally versioned.
+/tmp/
+/scripts/__pycache__/
+/.venv/
+/publishing/asciidoc_typst_cli/target/

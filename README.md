@@ -52,15 +52,21 @@ cd open-publishing-workspace
 git submodule update --init --recursive
 ```
 
-### 개별 도서 빌드
+### PDF 빌드
 
-대부분의 AsciiDoc 도서는 `index.adoc`과 `build-pdf.sh`를 제공합니다.
+PDF 출판 정책과 산출물은 워크스페이스가 관리합니다. 원고 서브모듈 안의
+`book.pdf`를 덮어쓰지 않고 `output/pdf/<book-id>/book.pdf`에 생성하며,
+완성된 PDF는 워크스페이스 저장소에서 버전 관리합니다.
 
 ```bash
-# 예: 그래픽스 파이프라인 여행 (2011) HTML 검증 및 PDF 빌드
-cd books/a_trip_through_the_graphics_pipeline_2011
-asciidoctor --failure-level=WARN -o /tmp/book.html index.adoc
-./build-pdf.sh
+# 대표 도서 한 권
+uv run python scripts/render_books_typst.py computer_graphics_from_scratch
+
+# publishing/books.toml에 등록된 전체 도서
+uv run python scripts/render_books_typst.py
+
+# 서브모듈 출판 위생 검사
+uv run python scripts/check_publishing_hygiene.py
 ```
 
 ---

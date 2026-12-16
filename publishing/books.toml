@@ -1,0 +1,69 @@
+[defaults]
+template = "reference"
+toc_depth = 2
+page_width = "170mm"
+page_height = "240mm"
+margin_top = "18mm"
+margin_inside = "22mm"
+margin_outside = "16mm"
+margin_bottom = "22mm"
+base_font_size_pt = 10.25
+line_height = 1.58
+paragraph_spacing_em = 0.52
+facing_pages = false
+chapter_starts_on_new_page = true
+list_of_figures = false
+list_of_tables = false
+
+[books.computer_graphics_from_scratch]
+source = "books/computer_graphics_from_scratch/index.adoc"
+output = "output/pdf/computer_graphics_from_scratch/book.pdf"
+cover_title = "밑바닥부터 만드는\n컴퓨터 그래픽스"
+cover_author = "Gabriel Gambetta"
+cover_translator = "Yeongjun Kim"
+
+[books.a_trip_through_the_graphics_pipeline_2011]
+source = "books/a_trip_through_the_graphics_pipeline_2011/index.adoc"
+output = "output/pdf/a_trip_through_the_graphics_pipeline_2011/book.pdf"
+cover_author = "Fabian Giesen"
+cover_translator = "Yeongjun Kim"
+
+[books.category_theory_for_programmers]
+source = "books/category_theory_for_programmers/index.adoc"
+output = "output/pdf/category_theory_for_programmers/book.pdf"
+cover_author = "Bartosz Milewski"
+cover_translator = "Yeongjun Kim"
+
+[books.computer_vision]
+source = "books/computer_vision/index.adoc"
+output = "output/pdf/computer_vision/book.pdf"
+cover_subtitle = "CMU 16-385로 배우는 영상 처리,\n3D 기하, 딥러닝, 물리 기반 비전"
+cover_author = "Yeongjun Kim"
+
+[books.fp_backbone_of_async]
+source = "books/fp_backbone_of_async/index.adoc"
+output = "output/pdf/fp_backbone_of_async/book.pdf"
+cover_author = "Yeongjun Kim"
+
+[books.learning_for_3d_vision]
+source = "books/learning_for_3d_vision/index.adoc"
+output = "output/pdf/learning_for_3d_vision/book.pdf"
+cover_title = "입문자를 위한 친절한\n3D 비전 딥러닝"
+cover_author = "Yeongjun Kim"
+
+[books.neural_graphics]
+source = "books/neural_graphics/index.adoc"
+output = "output/pdf/neural_graphics/book.pdf"
+cover_author = "Yeongjun Kim"
+
+[books.ray_tracing_in_one_weekend]
+source = "books/ray_tracing_in_one_weekend/index.adoc"
+output = "output/pdf/ray_tracing_in_one_weekend/book.pdf"
+cover_author = "Peter Shirley, Trevor David Black, Steve Hollasch"
+cover_translator = "Yeongjun Kim"
+
+[books.sicp_in_lean4]
+source = "books/sicp_in_lean4/index.adoc"
+output = "output/pdf/sicp_in_lean4/book.pdf"
+cover_author = "Harold Abelson, Gerald Jay Sussman, Julie Sussman"
+cover_translator = "Yeongjun Kim"
