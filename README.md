@@ -6,25 +6,29 @@
 
 ```text
 open-publishing-workspace/
-├── books/      # AsciiDoc / Markdown 기반 오픈 도서 및 한국어 번역·번안판 (9종)
-└── tools/      # 도서 집필 오케스트레이션 및 AsciiDoc → Typst 변환 도구 (2종)
+├── books/          # AsciiDoc 기반 오픈 도서 원고 서브모듈 (9종)
+├── tools/          # 도서 집필 오케스트레이션 및 AsciiDoc → Typst 코어 (2종)
+├── publishing/     # 워크스페이스 출판 매니페스트(books.toml) 및 Typst CLI 어댑터
+├── scripts/        # PDF 렌더링, 출판 위생 검사, PDF 자동 품질 검증 스크립트
+├── output/pdf/     # publishing/books.toml 기준으로 빌드·버전 관리되는 완성 PDF
+└── Makefile        # 빌드·검증·서브모듈 동기화 단축 명령
 ```
 
 ---
 
 ## 도서 목록 (`books/`)
 
-| 디렉터리 | 도서 제목 | 비고 / 원저 | 원격 저장소 |
-| --- | --- | --- | --- |
-| `books/a_trip_through_the_graphics_pipeline_2011` | **그래픽스 파이프라인 여행 (2011)** | Fabian Giesen 원저 한국어 AsciiDoc 번역판 (CC0) | [GitHub](https://github.com/y30n9ju1v/A-trip-through-the-Graphics-Pipeline-2011) |
-| `books/category_theory_for_programmers` | **프로그래머를 위한 범주론** | Bartosz Milewski 원저 한국어 AsciiDoc 번역판 | [GitHub](https://github.com/y30n9ju1v/Category-Theory-for-Programmers) |
-| `books/computer_graphics_from_scratch` | **밑바닥부터 만드는 컴퓨터 그래픽스** | Gabriel Gambetta 원저 한국어 AsciiDoc 번역판 + Python/`viser` 예제 | [GitHub](https://github.com/y30n9ju1v/Computer-Graphics-from-Scratch) |
-| `books/computer_vision` | **컴퓨터 비전 입문** | CMU 16-385 커리큘럼 기반 학습서 | [GitHub](https://github.com/y30n9ju1v/computer-vision) |
-| `books/fp_backbone_of_async` | **비동기 프로그래밍의 함수형 뼈대** | 함수형 프로그래밍과 비동기 모델 (Python 예제 포함) | [GitHub](https://github.com/y30n9ju1v/fp-backbone-of-async) |
-| `books/learning_for_3d_vision` | **입문자를 위한 친절한 3D 비전 딥러닝** | CMU 16-825 울트라 러닝 가이드 | [GitHub](https://github.com/y30n9ju1v/Learning-for-3D-Vision) |
-| `books/neural_graphics` | **뉴럴 그래픽스 독학 동반서** | CMU 15-474/674 커리큘럼 비공식 학습 가이드 | [GitHub](https://github.com/y30n9ju1v/Neural-Graphics) |
-| `books/ray_tracing_in_one_weekend` | **주말에 끝내는 레이 트레이싱** | Peter Shirley 외 원저 한국어 번역·각색판 (Python + `viser` 에디션) | [GitHub](https://github.com/y30n9ju1v/Ray-Tracing-in-One-Weekend) |
-| `books/sicp_in_lean4` | **컴퓨터 프로그램의 구조와 해석 (Lean 4 판)** | Abelson & Sussman 원저(SICP) Lean 4 한국어 번안판 (CC BY-SA 4.0) | [GitHub](https://github.com/y30n9ju1v/sicp-in-lean4) |
+| 디렉터리 | 도서 제목 | 비고 / 원저 | PDF | 원격 저장소 |
+| --- | --- | --- | --- | --- |
+| `books/a_trip_through_the_graphics_pipeline_2011` | **그래픽스 파이프라인 여행 (2011)** | Fabian Giesen 원저 한국어 AsciiDoc 번역판 (CC0) | [PDF](output/pdf/a_trip_through_the_graphics_pipeline_2011/book.pdf) | [GitHub](https://github.com/y30n9ju1v/A-trip-through-the-Graphics-Pipeline-2011) |
+| `books/category_theory_for_programmers` | **프로그래머를 위한 범주론** | Bartosz Milewski 원저 한국어 AsciiDoc 번역판 | [PDF](output/pdf/category_theory_for_programmers/book.pdf) | [GitHub](https://github.com/y30n9ju1v/Category-Theory-for-Programmers) |
+| `books/computer_graphics_from_scratch` | **밑바닥부터 만드는 컴퓨터 그래픽스** | Gabriel Gambetta 원저 한국어 AsciiDoc 번역판 + Python/`viser` 예제 | [PDF](output/pdf/computer_graphics_from_scratch/book.pdf) | [GitHub](https://github.com/y30n9ju1v/Computer-Graphics-from-Scratch) |
+| `books/computer_vision` | **컴퓨터 비전 입문** | CMU 16-385 커리큘럼 기반 학습서 | [PDF](output/pdf/computer_vision/book.pdf) | [GitHub](https://github.com/y30n9ju1v/computer-vision) |
+| `books/fp_backbone_of_async` | **비동기 프로그래밍의 함수형 뼈대** | 함수형 프로그래밍과 비동기 모델 (Python 예제 포함) | [PDF](output/pdf/fp_backbone_of_async/book.pdf) | [GitHub](https://github.com/y30n9ju1v/fp-backbone-of-async) |
+| `books/learning_for_3d_vision` | **입문자를 위한 친절한 3D 비전 딥러닝** | CMU 16-825 울트라 러닝 가이드 | [PDF](output/pdf/learning_for_3d_vision/book.pdf) | [GitHub](https://github.com/y30n9ju1v/Learning-for-3D-Vision) |
+| `books/neural_graphics` | **뉴럴 그래픽스 독학 동반서** | CMU 15-474/674 커리큘럼 비공식 학습 가이드 | [PDF](output/pdf/neural_graphics/book.pdf) | [GitHub](https://github.com/y30n9ju1v/Neural-Graphics) |
+| `books/ray_tracing_in_one_weekend` | **주말에 끝내는 레이 트레이싱** | Peter Shirley 외 원저 한국어 번역·각색판 (Python + `viser` 에디션) | [PDF](output/pdf/ray_tracing_in_one_weekend/book.pdf) | [GitHub](https://github.com/y30n9ju1v/Ray-Tracing-in-One-Weekend) |
+| `books/sicp_in_lean4` | **컴퓨터 프로그램의 구조와 해석 (Lean 4 판)** | Abelson & Sussman 원저(SICP) Lean 4 한국어 번안판 (CC BY-SA 4.0) | [PDF](output/pdf/sicp_in_lean4/book.pdf) | [GitHub](https://github.com/y30n9ju1v/sicp-in-lean4) |
 
 ---
 
@@ -49,24 +53,39 @@ cd open-publishing-workspace
 이미 클론한 저장소에서 서브모듈을 초기화하거나 최신 상태로 동기화하려면 다음 명령을 실행합니다.
 
 ```bash
-git submodule update --init --recursive
+make sync-submodules
+# 또는: git submodule update --init --recursive
 ```
 
-### PDF 빌드
+### PDF 빌드 및 품질 검증
 
 PDF 출판 정책과 산출물은 워크스페이스가 관리합니다. 원고 서브모듈 안의
 `book.pdf`를 덮어쓰지 않고 `output/pdf/<book-id>/book.pdf`에 생성하며,
 완성된 PDF는 워크스페이스 저장소에서 버전 관리합니다.
 
 ```bash
-# 대표 도서 한 권
-uv run python scripts/render_books_typst.py computer_graphics_from_scratch
+# 대표 도서 한 권 렌더링
+make render-one BOOK=computer_graphics_from_scratch
 
-# publishing/books.toml에 등록된 전체 도서
-uv run python scripts/render_books_typst.py
+# publishing/books.toml에 등록된 전체 도서 렌더링
+make render
 
 # 서브모듈 출판 위생 검사
+make check
+
+# 생성된 전체 PDF 자동 품질 검증 (페이지 수, 폰트 임베딩, 마크업 누출 검사)
+make verify
+
+# 위생 검사 + PDF 품질 검증 일괄 실행
+make ci
+```
+
+직접 스크립트를 호출할 수도 있습니다.
+
+```bash
+uv run python scripts/render_books_typst.py [book_id ...]
 uv run python scripts/check_publishing_hygiene.py
+uv run python scripts/verify_pdfs.py [book_id ...] [--strict]
 ```
 
 ---
