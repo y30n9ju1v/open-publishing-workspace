@@ -28,3 +28,6 @@
 [submodule "books/sicp_in_lean4"]
 	path = books/sicp_in_lean4
 	url = https://github.com/y30n9ju1v/sicp-in-lean4.git
+[submodule "books/fp_backbone_of_async"]
+	path = books/fp_backbone_of_async
+	url = https://github.com/y30n9ju1v/fp-backbone-of-async.git
