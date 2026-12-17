@@ -19,24 +19,6 @@ DB = "{http://docbook.org/ns/docbook}"
 XLINK = "{http://www.w3.org/1999/xlink}href"
 XML_ID = "{http://www.w3.org/XML/1998/namespace}id"
 
-# Keep short semantic pairs together in Korean prose. These are ordinary
-# no-break spaces (U+00A0), not visible hard-coded layout commands, so the
-# manuscript remains searchable and copyable while Typst avoids ugly line
-# endings such as "그림" / "15" or "10" / "ms" on separate lines.
-_REFERENCE_SPACE = re.compile(r"(그림|표|식|예제|코드|장|절|부록|페이지) (?=[0-9A-Za-z])")
-_UNIT_SPACE = re.compile(
-    r"(?<=\d) (?=(?:bytes?|bits?|kHz|MHz|GHz|Hz|KB|MB|GB|TB|DPI|dpi|fps|"
-    r"mm|cm|km|µm|μm|nm|px|pt|rem|em|ms|min|dB|mV|mA|kW|°C|°F|m|s|h|B|K|V|A|W)"
-    r"(?![A-Za-z]))"
-)
-
-
-def protect_korean_line_breaks(value: str) -> str:
-    """Apply conservative Korean book-composition no-break rules."""
-    value = _REFERENCE_SPACE.sub(lambda match: match.group(1) + "\u00a0", value)
-    return _UNIT_SPACE.sub("\u00a0", value)
-
-
 def tag(node: ET.Element) -> str:
     return node.tag.rsplit("}", 1)[-1]
 
@@ -74,7 +56,7 @@ def loc() -> dict[str, int | None]:
 def text_inline(value: str | None) -> dict[str, str] | None:
     if not value:
         return None
-    return {"type": "text", "value": protect_korean_line_breaks(value)}
+    return {"type": "text", "value": value}
 
 
 def merge_text_nodes(inlines: Iterable[dict[str, Any] | None]) -> list[dict[str, Any]]:
@@ -114,9 +96,7 @@ class Converter:
             if kind in labels:
                 counters[kind] += 1
                 if node_id:
-                    self.reference_labels[node_id] = protect_korean_line_breaks(
-                        f"{labels[kind]} {counters[kind]}"
-                    )
+                    self.reference_labels[node_id] = f"{labels[kind]} {counters[kind]}"
             elif kind in {"chapter", "appendix", "preface", "section", "part"} and node_id:
                 self.reference_labels[node_id] = plain_text(child(node, "title")) or node_id
 

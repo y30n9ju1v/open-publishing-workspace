@@ -11,8 +11,11 @@ mod typst_writer;
 
 use crate::publication::BibliographyEntry;
 use crate::safe_document::SafeDocument;
-use crate::typst_font::FontRole;
-use crate::typst_writer::{write_document, Cover, PublicationStyle, WriteOptions};
+use crate::typst_font::FontProfile;
+use crate::typst_writer::{
+    code_line_warnings, write_document, Cover, ListingCaptionPosition, PublicationStyle,
+    WriteOptions,
+};
 use serde::Deserialize;
 use std::collections::HashSet;
 use std::env;
@@ -35,9 +38,14 @@ struct CliCover {
 
 fn default_true() -> bool { true }
 fn default_toc_depth() -> u8 { 2 }
-fn default_font_size() -> f64 { 10.25 }
-fn default_line_height() -> f64 { 1.58 }
-fn default_paragraph_spacing() -> f64 { 0.52 }
+fn default_font_size() -> f64 { 9.75 }
+fn default_code_font_size() -> f64 { 8.6 }
+fn default_font_profile() -> FontProfile { FontProfile::KoreanTechnical }
+fn default_code_tab_size() -> u8 { 4 }
+fn default_listing_caption_position() -> ListingCaptionPosition { ListingCaptionPosition::Above }
+fn default_line_height() -> f64 { 1.66 }
+fn default_letter_spacing() -> f64 { 0.015 }
+fn default_paragraph_spacing() -> f64 { 0.50 }
 fn default_page_width() -> String { "170mm".into() }
 fn default_page_height() -> String { "240mm".into() }
 fn default_margin_top() -> String { "18mm".into() }
@@ -50,7 +58,14 @@ fn default_margin_bottom() -> String { "22mm".into() }
 struct CliPublication {
     #[serde(default = "default_toc_depth")] toc_depth: u8,
     #[serde(default = "default_font_size")] base_font_size_pt: f64,
+    #[serde(default = "default_code_font_size")] code_font_size_pt: f64,
+    #[serde(default = "default_font_profile")] font_profile: FontProfile,
+    #[serde(default)] code_line_numbers: bool,
+    #[serde(default = "default_true")] code_wrap: bool,
+    #[serde(default = "default_code_tab_size")] code_tab_size: u8,
+    #[serde(default = "default_listing_caption_position")] listing_caption_position: ListingCaptionPosition,
     #[serde(default = "default_line_height")] line_height: f64,
+    #[serde(default = "default_letter_spacing")] letter_spacing_em: f64,
     #[serde(default = "default_paragraph_spacing")] paragraph_spacing_em: f64,
     #[serde(default = "default_true")] facing_pages: bool,
     #[serde(default = "default_true")] chapter_starts_on_new_page: bool,
@@ -117,11 +132,15 @@ fn main() -> ExitCode {
     let publication = &request.publication;
     let options = WriteOptions {
         style: PublicationStyle::from_template_id(&request.template_id),
-        body_font: FontRole::Serif,
-        heading_font: FontRole::Sans,
+        font_profile: publication.font_profile,
         base_font_size_pt: publication.base_font_size_pt,
+        code_font_size_pt: publication.code_font_size_pt,
+        code_line_numbers: publication.code_line_numbers,
+        code_wrap: publication.code_wrap,
+        code_tab_size: publication.code_tab_size,
+        listing_caption_position: publication.listing_caption_position,
         line_height: publication.line_height,
-        letter_spacing_em: -0.01,
+        letter_spacing_em: publication.letter_spacing_em,
         word_spacing_em: 0.0,
         paragraph_spacing_em: publication.paragraph_spacing_em,
         first_line_indent_em: 0.0,
@@ -153,6 +172,16 @@ fn main() -> ExitCode {
         back_image_path: &request.cover.back_image_path,
     };
     let assets: HashSet<String> = request.assets.into_iter().collect();
+    let code_warnings = code_line_warnings(&request.document, 96);
+    for warning in code_warnings.iter().take(20) {
+        eprintln!(
+            "warning: long code line (source {:?}, code line {}, {} characters)",
+            warning.source_line, warning.code_line, warning.character_count
+        );
+    }
+    if code_warnings.len() > 20 {
+        eprintln!("warning: {} additional long code lines omitted", code_warnings.len() - 20);
+    }
     let source = match write_document(&request.document, &options, &assets, &cover, &request.bibliography) {
         Ok(value) => value,
         Err(error) => { eprintln!("Typst writer failed: {error:?}"); return ExitCode::from(1); }
