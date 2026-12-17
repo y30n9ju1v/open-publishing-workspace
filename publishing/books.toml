@@ -31,29 +31,34 @@ cover_translator = "Yeongjun Kim"
 [books.category_theory_for_programmers]
 source = "books/category_theory_for_programmers/index.adoc"
 output = "output/pdf/category_theory_for_programmers/book.pdf"
+toc_depth = 1
 cover_author = "Bartosz Milewski"
 cover_translator = "Yeongjun Kim"
 
 [books.computer_vision]
 source = "books/computer_vision/index.adoc"
 output = "output/pdf/computer_vision/book.pdf"
+toc_depth = 1
 cover_subtitle = "CMU 16-385로 배우는 영상 처리,\n3D 기하, 딥러닝, 물리 기반 비전"
 cover_author = "Yeongjun Kim"
 
 [books.fp_backbone_of_async]
 source = "books/fp_backbone_of_async/index.adoc"
 output = "output/pdf/fp_backbone_of_async/book.pdf"
+toc_depth = 1
 cover_author = "Yeongjun Kim"
 
 [books.learning_for_3d_vision]
 source = "books/learning_for_3d_vision/index.adoc"
 output = "output/pdf/learning_for_3d_vision/book.pdf"
+toc_depth = 1
 cover_title = "입문자를 위한 친절한\n3D 비전 딥러닝"
 cover_author = "Yeongjun Kim"
 
 [books.neural_graphics]
 source = "books/neural_graphics/index.adoc"
 output = "output/pdf/neural_graphics/book.pdf"
+toc_depth = 1
 cover_author = "Yeongjun Kim"
 
 [books.ray_tracing_in_one_weekend]
