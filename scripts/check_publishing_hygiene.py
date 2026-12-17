@@ -10,7 +10,33 @@ import sys
 
 ROOT = Path(__file__).resolve().parent.parent
 BOOKS = ROOT / "books"
-REQUIRED_IGNORE_PATTERNS = {".DS_Store"}
+REQUIRED_IGNORE_PATTERNS = {
+    ".DS_Store",
+    ".venv/",
+    "venv/",
+    "__pycache__/",
+    "*.py[cod]",
+    ".pytest_cache/",
+    ".ipynb_checkpoints/",
+    "*.egg-info/",
+    "/*.html",
+    "/*.pdf",
+    "/*.epub",
+    "/build/",
+    "/dist/",
+    "/output/",
+    "/outputs/",
+    ".book-typst-build.typ",
+    ".probe.typ",
+    ".diag.typ",
+}
+FORBIDDEN_TRACKED_ARTIFACTS = {
+    "book.pdf",
+    "book.typ",
+    ".book-typst-build.typ",
+    ".probe.typ",
+    ".diag.typ",
+}
 
 
 def tracked(book: Path, path: str) -> bool:
@@ -25,7 +51,6 @@ def tracked(book: Path, path: str) -> bool:
 
 def main() -> int:
     failures: list[str] = []
-    warnings: list[str] = []
     books = sorted(path for path in BOOKS.iterdir() if (path / "index.adoc").is_file())
     for book in books:
         ignore = book / ".gitignore"
@@ -33,15 +58,14 @@ def main() -> int:
         missing = REQUIRED_IGNORE_PATTERNS - patterns
         if missing:
             failures.append(f"{book.name}: missing .gitignore patterns: {', '.join(sorted(missing))}")
-        if tracked(book, "book.pdf"):
-            warnings.append(f"{book.name}: legacy tracked book.pdf (migrate to release artifact)")
+        for artifact in sorted(FORBIDDEN_TRACKED_ARTIFACTS):
+            if tracked(book, artifact):
+                failures.append(f"{book.name}: tracked generated artifact: {artifact}")
     for message in failures:
         print(f"ERROR: {message}")
-    for message in warnings:
-        print(f"WARN:  {message}")
     if failures:
         return 1
-    print(f"Checked {len(books)} books; {len(warnings)} migration warnings.")
+    print(f"Checked {len(books)} books; publishing hygiene is consistent.")
     return 0
 
 
