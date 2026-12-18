@@ -33,6 +33,7 @@ RAW_PDF_TOKENS = re.compile(
 )
 BROKEN_ASCII_IDENTIFIER = re.compile(r"[A-Za-z0-9_]\u200b[A-Za-z0-9_]")
 LONG_CODE_IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_]{47,}")
+MAX_INLINE_CODE_CHARS = 120
 PREFERRED_PDF_FONT_PREFIXES = (
     "KoPubWorldDotum",
     "D2Coding",
@@ -194,6 +195,29 @@ def long_code_identifiers(document: dict[str, Any]) -> set[str]:
     return identifiers
 
 
+def suspicious_inline_code(document: dict[str, Any]) -> list[str]:
+    """Find inline code spans likely produced by a swallowed closing marker."""
+    fragments: list[str] = []
+
+    def visit(value: Any) -> None:
+        if isinstance(value, dict):
+            inline = value.get("value")
+            if (
+                value.get("type") == "code"
+                and isinstance(inline, str)
+                and len(inline) > MAX_INLINE_CODE_CHARS
+            ):
+                fragments.append(inline)
+            for child in value.values():
+                visit(child)
+        elif isinstance(value, list):
+            for child in value:
+                visit(child)
+
+    visit(document)
+    return fragments
+
+
 def validate_pdf_text(pdf_path: Path, expected_code_identifiers: set[str]) -> None:
     result = subprocess.run(
         ["pdftotext", str(pdf_path), "-"],
@@ -352,6 +376,12 @@ def sanitize_legacy_markup(source: str) -> str:
             output.append(line)
             continue
         if active_delimiter is None:
+            # A single backtick is constrained monospace in AsciiDoc. Its
+            # closing marker is ignored when immediately followed by a Korean
+            # particle (for example, `` `false`로 ``), which can swallow the
+            # rest of a paragraph. Normalize legacy Markdown-style spans to
+            # AsciiDoc's unconstrained double-backtick form.
+            line = re.sub(r"(?<!`)`([^`\n]+)`(?!`)", r"``\1``", line)
             # Unconstrained AsciiDoc emphasis (`**...**`, `__...__`) is valid.
             # Only drop a strong wrapper when it encloses nested code markup;
             # that legacy Markdown combination produces crossed DocBook tags.
@@ -399,6 +429,13 @@ def render_book(book_id: str, defaults: dict[str, Any], config: dict[str, Any], 
             check=True,
         )
         request = convert_docbook(docbook_path, book_dir, template, publication_options(defaults, config))
+        malformed_inline_code = suspicious_inline_code(request["document"])
+        if malformed_inline_code:
+            excerpt = malformed_inline_code[0][:160].replace("\n", " ")
+            raise RuntimeError(
+                "suspiciously long inline code span; check unmatched or constrained "
+                f"backticks near: {excerpt}"
+            )
         if config.get("cover_title"):
             request["cover"]["title"] = config["cover_title"]
         if config.get("cover_subtitle"):

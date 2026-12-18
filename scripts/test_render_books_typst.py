@@ -9,6 +9,8 @@ from render_books_typst import (
     long_code_identifiers,
     normalize_pdf_font_name,
     sanitize_footnotes,
+    sanitize_legacy_markup,
+    suspicious_inline_code,
 )
 from docbook_to_safe_document import Converter, normalize_docbook_checklist
 
@@ -76,6 +78,26 @@ class PublishingPostflightTests(unittest.TestCase):
 
         self.assertIn(r"latexmath:[\frac{\pi}{4} = 1 - \frac{1}{3}]", sanitized)
         self.assertIn("and code.", sanitized)
+
+    def test_promotes_markdown_code_before_a_korean_particle(self) -> None:
+        self.assertEqual(
+            sanitize_legacy_markup("실패를 `false`로 처리합니다."),
+            "실패를 ``false``로 처리합니다.",
+        )
+
+    def test_rejects_a_paragraph_swallowed_by_inline_code(self) -> None:
+        document = {
+            "blocks": [
+                {
+                    "type": "paragraph",
+                    "inlines": [
+                        {"type": "code", "value": "x" * 121},
+                    ],
+                }
+            ]
+        }
+
+        self.assertEqual(suspicious_inline_code(document), ["x" * 121])
 
     def test_preserves_captioned_literal_layout_as_code(self) -> None:
         root = ET.fromstring(
