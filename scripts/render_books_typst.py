@@ -31,6 +31,13 @@ FONT_PATHS = [
 RAW_PDF_TOKENS = re.compile(
     r"latexmath:|stem:\[|include::|<<[A-Za-z0-9_.:-]+(?:,[^>\n]+)?>>"
 )
+BROKEN_ASCII_IDENTIFIER = re.compile(r"[A-Za-z0-9_]\u200b[A-Za-z0-9_]")
+LONG_CODE_IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_]{47,}")
+PREFERRED_PDF_FONT_PREFIXES = (
+    "KoPubWorldDotum",
+    "D2Coding",
+    "NewCMMath",
+)
 READING_PROFILES: dict[str, dict[str, Any]] = {
     "screen-reference": {
         "body_justification": False,
@@ -170,7 +177,24 @@ def build_cli() -> None:
     )
 
 
-def validate_pdf_text(pdf_path: Path) -> None:
+def long_code_identifiers(document: dict[str, Any]) -> set[str]:
+    identifiers: set[str] = set()
+
+    def visit(value: Any) -> None:
+        if isinstance(value, dict):
+            if value.get("type") == "code" and isinstance(value.get("code"), str):
+                identifiers.update(LONG_CODE_IDENTIFIER.findall(value["code"]))
+            for child in value.values():
+                visit(child)
+        elif isinstance(value, list):
+            for child in value:
+                visit(child)
+
+    visit(document)
+    return identifiers
+
+
+def validate_pdf_text(pdf_path: Path, expected_code_identifiers: set[str]) -> None:
     result = subprocess.run(
         ["pdftotext", str(pdf_path), "-"],
         check=True,
@@ -181,6 +205,53 @@ def validate_pdf_text(pdf_path: Path) -> None:
     if match:
         excerpt = result.stdout[max(0, match.start() - 60): match.end() + 60].replace("\n", " ")
         raise RuntimeError(f"raw AsciiDoc token remained in {pdf_path}: {excerpt}")
+    broken = BROKEN_ASCII_IDENTIFIER.search(result.stdout)
+    if broken:
+        excerpt = result.stdout[max(0, broken.start() - 60): broken.end() + 60].replace("\n", " ")
+        raise RuntimeError(f"zero-width break corrupted an identifier in {pdf_path}: {excerpt}")
+    missing = sorted(token for token in expected_code_identifiers if token not in result.stdout)
+    if missing:
+        raise RuntimeError(
+            f"code copy fidelity failed in {pdf_path}; missing identifiers: "
+            f"{', '.join(missing[:5])}"
+        )
+
+
+def normalize_pdf_font_name(name: str) -> str:
+    return re.sub(r"^[A-Z]{6}\+", "", name)
+
+
+def audit_pdf_fonts(pdf_path: Path) -> None:
+    result = subprocess.run(
+        ["pdffonts", str(pdf_path)],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    fonts = {
+        normalize_pdf_font_name(line.split()[0])
+        for line in result.stdout.splitlines()[2:]
+        if line.split()
+    }
+    if not any(font.startswith("KoPubWorldDotum") for font in fonts):
+        raise RuntimeError(f"KoPubWorldDotum is not embedded in {pdf_path}")
+    if not any(font.startswith("D2Coding") for font in fonts):
+        raise RuntimeError(f"D2Coding is not embedded in {pdf_path}")
+    last_resort = sorted(font for font in fonts if "LastResort" in font)
+    if last_resort:
+        raise RuntimeError(
+            f"fallback glyph font embedded in {pdf_path}: {', '.join(last_resort)}"
+        )
+    unexpected = sorted(
+        font
+        for font in fonts
+        if not font.startswith(PREFERRED_PDF_FONT_PREFIXES)
+    )
+    if unexpected:
+        print(
+            f"[WARN] {pdf_path.name}: non-profile asset fonts: "
+            f"{', '.join(unexpected)}"
+        )
 
 
 def postprocess_typst(source: str) -> str:
@@ -349,7 +420,8 @@ def render_book(book_id: str, defaults: dict[str, Any], config: dict[str, Any], 
                 root=str(book_dir),
                 font_paths=[path for path in FONT_PATHS if os.path.isdir(path)],
             )
-            validate_pdf_text(output)
+            validate_pdf_text(output, long_code_identifiers(request["document"]))
+            audit_pdf_fonts(output)
         finally:
             typst_path.unlink(missing_ok=True)
     return output
