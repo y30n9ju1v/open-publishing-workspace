@@ -89,6 +89,7 @@ MITEX_PREAMBLE = r"""// MiTeX compatibility helpers for Typst 0.13+
 #let pmod(x) = $(#math.op("mod") #x)$
 #let bmod = math.op("mod")
 #let overset(a, b) = math.attach(b, t: a)
+#let stackrel(a, b) = math.attach(b, t: a)
 #let underset(a, b) = math.attach(b, b: a)
 #let substack(..args) = args.pos().join(linebreak())
 #let boxed(x) = box(stroke: 0.5pt, inset: 2pt, x)
