@@ -283,8 +283,9 @@ def sanitize_footnotes(source: str) -> str:
 
     Several manuscripts contain nested `[]` code/list literals inside
     `footnote:[...]`. Asciidoctor treats the first unescaped `]` as the macro
-    end and can emit malformed DocBook. We retain the note as a real footnote,
-    but reduce nested inline markup to readable plain text at this boundary.
+    end and can emit malformed DocBook. We retain the note as a real footnote
+    and reduce unsafe nested markup to readable plain text, while preserving
+    `latexmath`/`stem` spans that Asciidoctor can parse safely.
     """
     marker = "footnote:["
     output: list[str] = []
@@ -313,12 +314,24 @@ def sanitize_footnotes(source: str) -> str:
             output.append(source[start:])
             break
         content = source[start + len(marker): index - 1]
-        content = re.sub(r"(?:latexmath|stem):\[([^]]*)\]", r"\1", content)
+        math_spans: list[str] = []
+
+        def preserve_math(match: re.Match[str]) -> str:
+            placeholder = f"ASCIIDOCTORMATHPLACEHOLDER{len(math_spans)}TOKEN"
+            math_spans.append(match.group(0))
+            return placeholder
+
+        content = re.sub(r"(?:latexmath|stem):\[[^]]*\]", preserve_math, content)
         content = re.sub(r"``([^`]*)``|`([^`]*)`", lambda m: m.group(1) or m.group(2), content)
         content = re.sub(r"\*\*([^*]*)\*\*|__([^_]*)__", lambda m: m.group(1) or m.group(2), content)
         content = content.replace("[", "(").replace("]", ")")
         content = content.replace("_", r"\_").replace("*", r"\*")
         content = re.sub(r"\s+", " ", content).strip()
+        for math_index, math_span in enumerate(math_spans):
+            content = content.replace(
+                f"ASCIIDOCTORMATHPLACEHOLDER{math_index}TOKEN",
+                math_span,
+            )
         if output and output[-1] and not output[-1][-1].isspace():
             output.append(" ")
         output.append(f"footnote:[{content}]")

@@ -8,6 +8,7 @@ from render_books_typst import (
     BROKEN_ASCII_IDENTIFIER,
     long_code_identifiers,
     normalize_pdf_font_name,
+    sanitize_footnotes,
 )
 from docbook_to_safe_document import Converter, normalize_docbook_checklist
 
@@ -64,6 +65,17 @@ class PublishingPostflightTests(unittest.TestCase):
             [{"type": "strong", "children": [{"type": "text", "value": "Todo"}]}],
         )
         self.assertFalse(checked)
+
+    def test_preserves_inline_math_inside_a_sanitized_footnote(self) -> None:
+        source = (
+            r"Series.footnote:[See latexmath:[\frac{\pi}{4} = 1 - \frac{1}{3}] "
+            r"and ``code``.]"
+        )
+
+        sanitized = sanitize_footnotes(source)
+
+        self.assertIn(r"latexmath:[\frac{\pi}{4} = 1 - \frac{1}{3}]", sanitized)
+        self.assertIn("and code.", sanitized)
 
     def test_preserves_captioned_literal_layout_as_code(self) -> None:
         root = ET.fromstring(
