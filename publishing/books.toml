@@ -1,4 +1,5 @@
 [defaults]
+reading_profile = "screen-reference"
 template = "reference"
 font_profile = "korean-technical"
 toc_depth = 2
@@ -17,6 +18,11 @@ listing_caption_position = "above"
 line_height = 1.66
 letter_spacing_em = 0.015
 paragraph_spacing_em = 0.50
+word_spacing_em = 0.0
+first_line_indent_em = 0.0
+body_justification = false
+running_header_font_size_pt = 8.0
+page_number_font_size_pt = 8.0
 facing_pages = false
 chapter_starts_on_new_page = true
 list_of_figures = false

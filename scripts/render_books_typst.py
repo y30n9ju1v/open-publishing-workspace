@@ -31,6 +31,15 @@ FONT_PATHS = [
 RAW_PDF_TOKENS = re.compile(
     r"latexmath:|stem:\[|include::|<<[A-Za-z0-9_.:-]+(?:,[^>\n]+)?>>"
 )
+READING_PROFILES: dict[str, dict[str, Any]] = {
+    "screen-reference": {
+        "body_justification": False,
+        "word_spacing_em": 0.0,
+        "first_line_indent_em": 0.0,
+        "running_header_font_size_pt": 8.0,
+        "page_number_font_size_pt": 8.0,
+    }
+}
 
 
 MITEX_PREAMBLE = r"""// MiTeX compatibility helpers for Typst 0.13+
@@ -105,7 +114,13 @@ def load_manifest() -> tuple[dict[str, Any], dict[str, dict[str, Any]]]:
 
 
 def publication_options(defaults: dict[str, Any], config: dict[str, Any]) -> dict[str, Any]:
-    values = defaults | {
+    profile_id = config.get(
+        "reading_profile",
+        defaults.get("reading_profile", "screen-reference"),
+    )
+    if profile_id not in READING_PROFILES:
+        raise ValueError(f"unknown reading profile: {profile_id}")
+    values = READING_PROFILES[profile_id] | defaults | {
         key: value
         for key, value in config.items()
         if key not in {
@@ -129,6 +144,11 @@ def publication_options(defaults: dict[str, Any], config: dict[str, Any]) -> dic
         "lineHeight": values.get("line_height", 1.66),
         "letterSpacingEm": values.get("letter_spacing_em", 0.015),
         "paragraphSpacingEm": values.get("paragraph_spacing_em", 0.50),
+        "wordSpacingEm": values.get("word_spacing_em", 0.0),
+        "firstLineIndentEm": values.get("first_line_indent_em", 0.0),
+        "bodyJustification": values.get("body_justification", False),
+        "runningHeaderFontSizePt": values.get("running_header_font_size_pt", 8.0),
+        "pageNumberFontSizePt": values.get("page_number_font_size_pt", 8.0),
         "facingPages": values.get("facing_pages", True),
         "chapterStartsOnNewPage": values.get("chapter_starts_on_new_page", True),
         "listOfFigures": values.get("list_of_figures", False),
