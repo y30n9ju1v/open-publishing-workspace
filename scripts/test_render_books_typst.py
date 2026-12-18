@@ -7,6 +7,7 @@ from render_books_typst import (
     long_code_identifiers,
     normalize_pdf_font_name,
 )
+from docbook_to_safe_document import normalize_docbook_checklist
 
 
 class PublishingPostflightTests(unittest.TestCase):
@@ -46,6 +47,21 @@ class PublishingPostflightTests(unittest.TestCase):
             "KoPubWorldDotumPM-Identity-H",
         )
         self.assertEqual(normalize_pdf_font_name("D2Coding"), "D2Coding")
+
+    def test_recovers_checklist_state_without_leaking_docbook_glyphs(self) -> None:
+        text, inlines, checked = normalize_docbook_checklist(
+            "❏ Todo",
+            [
+                {"type": "text", "value": "❏ "},
+                {"type": "strong", "children": [{"type": "text", "value": "Todo"}]},
+            ],
+        )
+        self.assertEqual(text, "Todo")
+        self.assertEqual(
+            inlines,
+            [{"type": "strong", "children": [{"type": "text", "value": "Todo"}]}],
+        )
+        self.assertFalse(checked)
 
 
 if __name__ == "__main__":

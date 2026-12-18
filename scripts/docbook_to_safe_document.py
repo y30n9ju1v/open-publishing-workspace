@@ -73,6 +73,25 @@ def merge_text_nodes(inlines: Iterable[dict[str, Any] | None]) -> list[dict[str,
     return merged
 
 
+def normalize_docbook_checklist(
+    text: str,
+    inlines: list[dict[str, Any]],
+) -> tuple[str, list[dict[str, Any]], bool | None]:
+    """Recover Asciidoctor checklist state from its DocBook glyph marker."""
+    marker_states = {"❏": False, "✓": True}
+    checked = marker_states.get(text[:1])
+    if checked is None:
+        return text, inlines, None
+    normalized = [dict(inline) for inline in inlines]
+    if normalized and normalized[0].get("type") == "text":
+        value = normalized[0].get("value", "")
+        if value.startswith(text[0]):
+            normalized[0]["value"] = value[1:].lstrip()
+            if not normalized[0]["value"]:
+                normalized.pop(0)
+    return text[1:].lstrip(), normalized, checked
+
+
 class Converter:
     def __init__(self, root: ET.Element, book_dir: Path):
         self.root = root
@@ -220,17 +239,21 @@ class Converter:
         items = []
         for item in children(node, "listitem"):
             first_para = first_child(item, "simpara", "para")
+            text, inlines, checked = normalize_docbook_checklist(
+                plain_text(first_para),
+                self.inlines(first_para),
+            )
             item_blocks = []
             for nested in list(item):
                 if nested is first_para:
                     continue
                 item_blocks.extend(self.blocks_for(nested, 1))
             items.append({
-                "text": plain_text(first_para),
-                "inlines": self.inlines(first_para),
+                "text": text,
+                "inlines": inlines,
                 "blocks": item_blocks,
                 "location": loc(),
-                "checked": None,
+                "checked": checked,
             })
         return {"type": "list", "ordered": ordered, "items": items, "location": loc()}
 
