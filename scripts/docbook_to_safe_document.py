@@ -345,10 +345,21 @@ class Converter:
             if kind == "formalpara":
                 title = plain_text(child(node, "title"))
                 para = child(node, "para")
-                listing = first_child(para, "screen", "programlisting")
+                listing = first_child(para, "screen", "programlisting", "literallayout")
                 if listing is not None:
                     converted = self.code(listing)
                     converted["id"] = node.get(XML_ID)
+                    if tag(listing) == "literallayout" and title:
+                        converted["caption"] = None
+                        return [
+                            {
+                                "type": "paragraph",
+                                "text": title,
+                                "inlines": [{"type": "strong", "children": [{"type": "text", "value": title}]}],
+                                "location": loc(),
+                            },
+                            converted,
+                        ]
                     converted["caption"] = title or None
                     return [converted]
                 inlines = ([{"type": "strong", "children": [{"type": "text", "value": title + " "}]}] if title else [])

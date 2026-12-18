@@ -1,13 +1,15 @@
 from __future__ import annotations
 
 import unittest
+import xml.etree.ElementTree as ET
+from pathlib import Path
 
 from render_books_typst import (
     BROKEN_ASCII_IDENTIFIER,
     long_code_identifiers,
     normalize_pdf_font_name,
 )
-from docbook_to_safe_document import normalize_docbook_checklist
+from docbook_to_safe_document import Converter, normalize_docbook_checklist
 
 
 class PublishingPostflightTests(unittest.TestCase):
@@ -62,6 +64,27 @@ class PublishingPostflightTests(unittest.TestCase):
             [{"type": "strong", "children": [{"type": "text", "value": "Todo"}]}],
         )
         self.assertFalse(checked)
+
+    def test_preserves_captioned_literal_layout_as_code(self) -> None:
+        root = ET.fromstring(
+            """<book xmlns="http://docbook.org/ns/docbook">
+            <formalpara>
+              <title>Evaluation tree</title>
+              <para><literallayout class="monospaced">  3
+ / \\
+1   2</literallayout></para>
+            </formalpara>
+            </book>"""
+        )
+        blocks = Converter(root, Path(".")).blocks_for(list(root)[0], 1)
+
+        self.assertEqual(len(blocks), 2)
+        self.assertEqual(blocks[0]["type"], "paragraph")
+        self.assertEqual(blocks[0]["text"], "Evaluation tree")
+        self.assertEqual(blocks[0]["inlines"][0]["type"], "strong")
+        self.assertEqual(blocks[1]["type"], "code")
+        self.assertIsNone(blocks[1]["caption"])
+        self.assertEqual(blocks[1]["code"], "  3\n / \\\n1   2")
 
 
 if __name__ == "__main__":
