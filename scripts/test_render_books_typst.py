@@ -127,6 +127,25 @@ class PublishingPostflightTests(unittest.TestCase):
         self.assertIsNone(blocks[1]["caption"])
         self.assertEqual(blocks[1]["code"], "  3\n / \\\n1   2")
 
+    def test_preserves_code_blocks_inside_an_exercise_paragraph(self) -> None:
+        root = ET.fromstring(
+            """<book xmlns="http://docbook.org/ns/docbook">
+            <para role="exercise">
+              <simpara><emphasis role="strong">Exercise 3.39.</emphasis> Explain.</simpara>
+              <programlisting language="lean">def answer := 42</programlisting>
+            </para>
+            </book>"""
+        )
+
+        blocks = Converter(root, Path(".")).blocks_for(list(root)[0], 1)
+
+        self.assertEqual(len(blocks), 1)
+        self.assertEqual(blocks[0]["type"], "container")
+        self.assertEqual(blocks[0]["kind"], "open")
+        self.assertEqual([block["type"] for block in blocks[0]["blocks"]], ["paragraph", "code"])
+        self.assertEqual(blocks[0]["blocks"][1]["language"], "lean")
+        self.assertEqual(blocks[0]["blocks"][1]["code"], "def answer := 42")
+
 
 if __name__ == "__main__":
     unittest.main()

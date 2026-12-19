@@ -365,6 +365,34 @@ class Converter:
                 inlines = ([{"type": "strong", "children": [{"type": "text", "value": title + " "}]}] if title else [])
                 inlines.extend(self.inlines(para))
                 return [{"type": "paragraph", "text": plain_text(node), "inlines": inlines, "location": loc()}]
+            block_children = {
+                "simpara",
+                "para",
+                "programlisting",
+                "screen",
+                "literallayout",
+                "itemizedlist",
+                "orderedlist",
+                "variablelist",
+                "table",
+                "informaltable",
+                "figure",
+                "informalfigure",
+                "informalequation",
+                "equation",
+            }
+            nested_blocks = [nested for nested in list(node) if tag(nested) in block_children]
+            if nested_blocks:
+                body: list[dict[str, Any]] = []
+                for nested in nested_blocks:
+                    body.extend(self.blocks_for(nested, level))
+                return [{
+                    "type": "container",
+                    "kind": "open",
+                    "title": None,
+                    "location": loc(),
+                    "blocks": body,
+                }]
             return [self.paragraph(node)]
         if kind == "section":
             return [self.section(node, level)]
