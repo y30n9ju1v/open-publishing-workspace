@@ -382,7 +382,24 @@ def sanitize_legacy_markup(source: str) -> str:
             # particle (for example, `` `false`로 ``), which can swallow the
             # rest of a paragraph. Normalize legacy Markdown-style spans to
             # AsciiDoc's unconstrained double-backtick form.
-            line = re.sub(r"(?<!`)`([^`\n]+)`(?!`)", r"``\1``", line)
+            def normalize_inline_code(match: re.Match[str]) -> str:
+                value = match.group(1)
+                # A bare plus is also AsciiDoc's passthrough delimiter. Keep
+                # it inside an explicit passthrough nested in the monospace
+                # span so the operator cannot consume adjacent inline markup.
+                if value == "+":
+                    return "``pass:[+]``"
+                return f"``{value}``"
+
+            line = re.sub(r"(?<!`)`([^`\n]+)`(?!`)", normalize_inline_code, line)
+            # Paired plus signs in ordinary prose can be interpreted as an
+            # AsciiDoc passthrough span (for example, repeated mentions of
+            # C++). Preserve the language name without changing its styling.
+            line = re.sub(
+                r"(?<!pass:\[)(?<!`)C\+\+(?!`)",
+                "pass:[C++]",
+                line,
+            )
             # Unconstrained AsciiDoc emphasis (`**...**`, `__...__`) is valid.
             # Only drop a strong wrapper when it encloses nested code markup;
             # that legacy Markdown combination produces crossed DocBook tags.

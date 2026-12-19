@@ -86,6 +86,12 @@ class PublishingPostflightTests(unittest.TestCase):
             "실패를 ``false``로 처리합니다.",
         )
 
+    def test_escapes_plus_syntax_in_legacy_prose(self) -> None:
+        self.assertEqual(
+            sanitize_legacy_markup("C++는 `+`, `-` 연산자를 지원합니다."),
+            "pass:[C++]는 ``pass:[+]``, ``-`` 연산자를 지원합니다.",
+        )
+
     def test_rejects_a_paragraph_swallowed_by_inline_code(self) -> None:
         document = {
             "blocks": [
