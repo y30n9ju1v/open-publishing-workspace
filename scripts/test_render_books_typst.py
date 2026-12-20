@@ -159,6 +159,26 @@ class PublishingPostflightTests(unittest.TestCase):
         self.assertEqual(blocks[0]["blocks"][1]["language"], "lean")
         self.assertEqual(blocks[0]["blocks"][1]["code"], "def answer := 42")
 
+    def test_does_not_duplicate_admonition_body_when_starting_with_a_list(self) -> None:
+        root = ET.fromstring(
+            """<book xmlns="http://docbook.org/ns/docbook">
+            <note>
+              <title>Pure conditions</title>
+              <orderedlist>
+                <listitem><simpara>Deterministic</simpara></listitem>
+                <listitem><simpara>No side effects</simpara></listitem>
+              </orderedlist>
+              <simpara>Referential transparency holds.</simpara>
+            </note>
+            </book>"""
+        )
+        blocks = Converter(root, Path(".")).blocks_for(list(root)[0], 1)
+        self.assertEqual(len(blocks), 1)
+        note = blocks[0]
+        self.assertEqual(note["type"], "admonition")
+        self.assertEqual(note["text"], "Pure conditions")
+        self.assertEqual([b["type"] for b in note["blocks"]], ["list", "paragraph"])
+
 
 if __name__ == "__main__":
     unittest.main()

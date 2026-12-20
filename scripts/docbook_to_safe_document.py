@@ -440,16 +440,31 @@ class Converter:
         if kind in {"table", "informaltable"}:
             return [self.table(node)]
         if kind in {"note", "tip", "warning", "caution", "important"}:
+            title = plain_text(child(node, "title"))
             body = []
             for nested in list(node):
+                if tag(nested) == "title":
+                    continue
                 body.extend(self.blocks_for(nested, level))
             first = body[0] if body and body[0].get("type") == "paragraph" else None
+            if first is not None:
+                text = f"{title}\n{first.get('text', '')}" if title else first.get("text", "")
+                inlines = (
+                    [{"type": "strong", "children": [{"type": "text", "value": title}]}, {"type": "text", "value": " "}] + first.get("inlines", [])
+                    if title
+                    else first.get("inlines", [])
+                )
+                blocks = body[1:]
+            else:
+                text = title
+                inlines = [{"type": "strong", "children": [{"type": "text", "value": title}]}] if title else []
+                blocks = body
             return [{
                 "type": "admonition",
                 "kind": kind,
-                "text": first.get("text", "") if first else plain_text(node),
-                "inlines": first.get("inlines", []) if first else self.inlines(node),
-                "blocks": body[1:] if first else body,
+                "text": text,
+                "inlines": inlines,
+                "blocks": blocks,
                 "location": loc(),
             }]
         if kind in {"blockquote", "epigraph"}:
