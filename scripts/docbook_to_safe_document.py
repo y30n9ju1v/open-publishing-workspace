@@ -44,7 +44,25 @@ def first_child(node: ET.Element | None, *names: str) -> ET.Element | None:
 def plain_text(node: ET.Element | None) -> str:
     if node is None:
         return ""
-    return "".join(node.itertext()).strip()
+    parts: list[str] = []
+
+    def _collect(el: ET.Element, in_equation: bool = False) -> None:
+        name = tag(el)
+        eq = in_equation or name in ("inlineequation", "equation", "informalequation")
+        # Avoid duplicating equation text: Asciidoctor emits both <alt> and <mathphrase>
+        if eq and name == "alt":
+            if el.tail:
+                parts.append(el.tail)
+            return
+        if el.text:
+            parts.append(el.text)
+        for child_el in el:
+            _collect(child_el, eq)
+        if el.tail:
+            parts.append(el.tail)
+
+    _collect(node)
+    return "".join(parts).strip()
 
 
 def loc() -> dict[str, int | None]:
