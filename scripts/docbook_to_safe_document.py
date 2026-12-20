@@ -430,11 +430,6 @@ class Converter:
             return [self.code(node)]
         if kind == "informalequation" or kind == "equation":
             tex = plain_text(child(node, "alt")) or plain_text(child(node, "mathphrase"))
-            # MiTeX does not support \begin{equation}/\label{...} inside math blocks.
-            tex = re.sub(r"\\label\{[^}]*\}", "", tex)
-            tex = re.sub(r"^\s*\\begin\{equation\*?\}\s*", "", tex)
-            tex = re.sub(r"\s*\\end\{equation\*?\}\s*$", "", tex)
-            tex = tex.replace(r"\textrm{", r"\mathrm{").strip()
             return [{"type": "mathBlock", "id": node.get(XML_ID), "caption": plain_text(child(node, "title")) or None, "tex": tex, "location": loc()}]
         if kind == "itemizedlist":
             return [self.list_block(node, False)]

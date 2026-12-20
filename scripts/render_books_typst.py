@@ -50,72 +50,6 @@ READING_PROFILES: dict[str, dict[str, Any]] = {
 }
 
 
-MITEX_PREAMBLE = r"""// MiTeX compatibility helpers for Typst 0.13+
-#let diff = sym.partial
-#let mitexmathbf(x) = math.bold(math.upright(x))
-#let mitexmathcal(x) = math.cal(x)
-#let mitexmathbb(x) = math.bb(x)
-#let mitexmathfrak(x) = math.frak(x)
-#let mitexmathrm(x) = math.upright(x)
-#let mitexmathit(x) = math.italic(x)
-#let mitexmathsf(x) = math.sans(x)
-#let mitexmathtt(x) = math.mono(x)
-#let mitexdisplay(x) = math.display(x)
-#let mitexinline(x) = math.inline(x)
-#let mitexbold(x) = math.bold(x)
-#let mitexscriptstyle(x) = math.script(x)
-#let mitexscriptscriptstyle(x) = math.sscript(x)
-#let aligned(..args) = args.pos().join()
-#let gathered(..args) = args.pos().join()
-#let cases(..args) = math.cases(..args)
-#let big(x) = x
-#let Big(x) = x
-#let bigg(x) = x
-#let Bigg(x) = x
-#let bigl(x) = x
-#let bigr(x) = x
-#let Bigl(x) = x
-#let Bigr(x) = x
-#let biggl(x) = x
-#let biggr(x) = x
-#let Biggl(x) = x
-#let Biggr(x) = x
-#let bigm(x) = x
-#let Bigm(x) = x
-#let xrightarrow(body) = math.attach(sym.arrow.r, t: body)
-#let xleftarrow(body) = math.attach(sym.arrow.l, t: body)
-#let xleftrightarrow(body) = math.attach(sym.arrow.l.r, t: body)
-#let operatorname(x) = math.op(x)
-#let pmod(x) = $(#math.op("mod") #x)$
-#let bmod = math.op("mod")
-#let overset(a, b) = math.attach(b, t: a)
-#let stackrel(a, b) = math.attach(b, t: a)
-#let underset(a, b) = math.attach(b, b: a)
-#let substack(..args) = args.pos().join(linebreak())
-#let boxed(x) = box(stroke: 0.5pt, inset: 2pt, x)
-#let phantom(x) = hide(x)
-#let quad = h(1em)
-#let qquad = h(2em)
-#let negthinspace = h(-0.167em)
-#let thinspace = h(0.167em)
-#let medspace = h(0.222em)
-#let thickspace = h(0.278em)
-#let dfrac(a, b) = math.display(math.frac(a, b))
-#let tfrac(a, b) = math.inline(math.frac(a, b))
-#let cfrac(a, b) = math.display(math.frac(a, b))
-#let dsum = math.display(sym.sum)
-#let dprod = math.display(sym.product)
-#let sect = sym.inter
-#let mitexunderbrace(..args) = math.underbrace(..args)
-#let mitexoverbrace(..args) = math.overbrace(..args)
-#let operatornamewithlimits(x) = math.limits(math.op(x))
-#let middle(x) = math.mid(x)
-#let mitexarray(arg0: none, ..args) = math.mat(delim: none, ..args)
-#let frac(..args) = if args.pos().len() >= 2 { math.frac(args.pos().at(0), args.pos().at(1)) } else if args.pos().len() == 1 { args.pos().at(0) } else { none }
-#let torch = (einsum: math.op("torch.einsum"))
-"""
-
-
 def load_manifest() -> tuple[dict[str, Any], dict[str, dict[str, Any]]]:
     with MANIFEST_PATH.open("rb") as stream:
         data = tomllib.load(stream)
@@ -280,7 +214,9 @@ def audit_pdf_fonts(pdf_path: Path) -> None:
 
 
 def postprocess_typst(source: str) -> str:
-    output = [MITEX_PREAMBLE]
+    # MiTeX compatibility preamble and Typst 0.13+ symbol normalization live in
+    # tools/asciidoc-typst/rust/src/typst_writer.rs.
+    output: list[str] = []
     in_raw = False
     for line in source.splitlines():
         if line.strip().startswith("```"):
@@ -290,16 +226,6 @@ def postprocess_typst(source: str) -> str:
         if not in_raw:
             line = re.sub(r'(#raw\("(?:\\.|[^"\\])*"\))(?=[\(\[\.])', r"\1;", line)
             line = re.sub(r"(?<!\\)(\])(?=[\(\[\.])", r"\1;", line)
-            replacements = {
-                "dot.circle.big": "dot.o", "dot.circle": "dot.o", "plus.circle.big": "plus.o",
-                "plus.circle": "plus.o", "minus.circle.big": "minus.o", "minus.circle": "minus.o",
-                "times.circle.big": "times.o", "times.circle": "times.o",
-                "angle.l": "chevron.l", "angle.r": "chevron.r", "epsilon.alt": "epsilon",
-                "tilde.equiv": "approx", "arrow.r.not": "arrow.r.stroked",
-            }
-            line = re.sub(r"\bdot\.c\b", "dot.op", line)
-            for old, new in replacements.items():
-                line = line.replace(old, new)
         output.append(line)
     return "\n".join(output) + "\n"
 

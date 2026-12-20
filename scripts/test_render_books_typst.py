@@ -6,7 +6,6 @@ from pathlib import Path
 
 from render_books_typst import (
     BROKEN_ASCII_IDENTIFIER,
-    MITEX_PREAMBLE,
     long_code_identifiers,
     normalize_pdf_font_name,
     sanitize_footnotes,
@@ -106,10 +105,18 @@ class PublishingPostflightTests(unittest.TestCase):
 
         self.assertEqual(suspicious_inline_code(document), ["x" * 121])
 
-    def test_defines_mitex_stackrel_without_an_external_package(self) -> None:
+    def test_defines_mitex_stackrel_in_asciidoc_typst_core(self) -> None:
+        writer = (
+            Path(__file__).resolve().parent.parent
+            / "tools"
+            / "asciidoc-typst"
+            / "rust"
+            / "src"
+            / "typst_writer.rs"
+        ).read_text(encoding="utf-8")
         self.assertIn(
             "#let stackrel(a, b) = math.attach(b, t: a)",
-            MITEX_PREAMBLE,
+            writer,
         )
 
     def test_preserves_captioned_literal_layout_as_code(self) -> None:
