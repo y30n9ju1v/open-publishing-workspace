@@ -134,8 +134,12 @@ class Converter:
                 counters[kind] += 1
                 if node_id:
                     self.reference_labels[node_id] = f"{labels[kind]} {counters[kind]}"
-            elif kind in {"chapter", "appendix", "preface", "section", "part"} and node_id:
-                self.reference_labels[node_id] = plain_text(child(node, "title")) or node_id
+            elif kind in {"chapter", "appendix", "preface", "section", "part", "sidebar"} and node_id:
+                self.reference_labels[node_id] = plain_text(child(node, "title")) or node.get("xreflabel") or node_id
+            elif kind == "anchor" and node_id:
+                self.reference_labels[node_id] = node.get("xreflabel") or node_id
+            elif node_id and node.get("xreflabel"):
+                self.reference_labels[node_id] = node.get("xreflabel") or node_id
 
     def inlines(self, node: ET.Element | None) -> list[dict[str, Any]]:
         if node is None:
@@ -485,6 +489,15 @@ class Converter:
                 if tag(nested) != "title":
                     body.extend(self.blocks_for(nested, level))
             return [{"type": "container", "kind": "example" if kind == "example" else "sidebar", "title": plain_text(child(node, "title")) or None, "location": loc(), "blocks": body}]
+        if kind == "bibliography":
+            return [self.section(node, 1, "bibliography")]
+        if kind == "bibliodiv" and child(node, "title") is not None:
+            return [self.section(node, level)]
+        if kind == "bibliomixed":
+            misc = children(node, "bibliomisc")
+            if misc:
+                return [self.paragraph(item) for item in misc]
+            return [self.paragraph(node)]
         if kind in {"bridgehead"}:
             return [{"type": "discreteHeading", "id": node.get(XML_ID), "title": plain_text(node), "level": level, "location": loc()}]
         if kind in {"hr"}:

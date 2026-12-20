@@ -179,6 +179,42 @@ class PublishingPostflightTests(unittest.TestCase):
         self.assertEqual(note["text"], "Pure conditions")
         self.assertEqual([b["type"] for b in note["blocks"]], ["list", "paragraph"])
 
+    def test_resolves_anchor_and_xreflabel_and_preserves_bibliography(self) -> None:
+        root = ET.fromstring(
+            """<book xmlns="http://docbook.org/ns/docbook">
+            <chapter xml:id="ch1">
+              <title>Intro</title>
+              <simpara>See <xref linkend="KEY-2020"/>, <xref linkend="eq-rod"/>, and <xref linkend="sb-1"/>.</simpara>
+              <informalequation xml:id="eq-rod" xreflabel="로드리게스 공식">
+                <alt>R = I</alt>
+              </informalequation>
+              <sidebar xml:id="sb-1"><title>요약 박스</title><simpara>body</simpara></sidebar>
+            </chapter>
+            <bibliography xml:id="_ref">
+              <title>참고문헌</title>
+              <bibliodiv>
+                <bibliomixed>
+                  <bibliomisc><anchor xml:id="KEY-2020" xreflabel="[KEY-2020]"/>[KEY-2020] Author (2020).</bibliomisc>
+                </bibliomixed>
+              </bibliodiv>
+            </bibliography>
+            </book>"""
+        )
+        converter = Converter(root, Path("."))
+        ch_blocks = converter.blocks_for(list(root)[0], 1)
+        links = [item for item in ch_blocks[0]["blocks"][0]["inlines"] if item["type"] == "link"]
+        self.assertEqual([link["children"][0]["value"] for link in links], ["[KEY-2020]", "로드리게스 공식", "요약 박스"])
+        self.assertTrue(all(not link["isUnresolvedWikilink"] for link in links))
+
+        bib_blocks = converter.blocks_for(list(root)[1], 1)
+        self.assertEqual(len(bib_blocks), 1)
+        self.assertEqual(bib_blocks[0]["type"], "section")
+        self.assertEqual(bib_blocks[0]["level"], 1)
+        self.assertEqual(bib_blocks[0]["sectionRole"], "bibliography")
+        self.assertEqual(bib_blocks[0]["title"], "참고문헌")
+        self.assertEqual([b["type"] for b in bib_blocks[0]["blocks"]], ["paragraph"])
+        self.assertEqual(bib_blocks[0]["blocks"][0]["text"], "[KEY-2020] Author (2020).")
+
 
 if __name__ == "__main__":
     unittest.main()
