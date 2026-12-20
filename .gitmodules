@@ -40,3 +40,6 @@
 [submodule "books/micro_lie_theory_for_slam"]
 	path = books/micro_lie_theory_for_slam
 	url = https://github.com/y30n9ju1v/micro-lie-theory-for-slam.git
+[submodule "books/math_for_ml_and_graphics"]
+	path = books/math_for_ml_and_graphics
+	url = https://github.com/y30n9ju1v/math-for-ml-and-graphics.git
