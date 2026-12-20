@@ -34,3 +34,6 @@
 [submodule "books/learn_wgpu"]
 	path = books/learn_wgpu
 	url = https://github.com/y30n9ju1v/learn-wgpu.git
+[submodule "books/slam_in_autonomous_driving"]
+	path = books/slam_in_autonomous_driving
+	url = https://github.com/y30n9ju1v/slam-in-autonomous-driving.git

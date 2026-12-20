@@ -6,7 +6,7 @@
 
 ```text
 open-publishing-workspace/
-├── books/          # AsciiDoc 기반 오픈 도서 원고 서브모듈 (10종)
+├── books/          # AsciiDoc 기반 오픈 도서 원고 서브모듈 (11종)
 ├── tools/          # 도서 집필 오케스트레이션 및 AsciiDoc → Typst 코어 (2종)
 ├── publishing/     # 워크스페이스 출판 매니페스트(books.toml) 및 Typst CLI 어댑터
 ├── scripts/        # PDF 렌더링, 출판 위생 검사, PDF 자동 품질 검증 스크립트
@@ -30,6 +30,7 @@ open-publishing-workspace/
 | `books/neural_graphics` | **뉴럴 그래픽스 독학 동반서** | CMU 15-474/674 커리큘럼 비공식 학습 가이드 | [PDF](output/pdf/neural_graphics/book.pdf) | [GitHub](https://github.com/y30n9ju1v/Neural-Graphics) |
 | `books/ray_tracing_in_one_weekend` | **주말에 끝내는 레이 트레이싱** | Peter Shirley 외 원저 한국어 번역·각색판 (Python + `viser` 에디션) | [PDF](output/pdf/ray_tracing_in_one_weekend/book.pdf) | [GitHub](https://github.com/y30n9ju1v/Ray-Tracing-in-One-Weekend) |
 | `books/sicp_in_lean4` | **컴퓨터 프로그램의 구조와 해석 (Lean 4 판)** | Abelson & Sussman 원저(SICP) Lean 4 한국어 번안판 (CC BY-SA 4.0) | [PDF](output/pdf/sicp_in_lean4/book.pdf) | [GitHub](https://github.com/y30n9ju1v/sicp-in-lean4) |
+| `books/slam_in_autonomous_driving` | **자율주행과 로보틱스를 위한 SLAM** | Xiang Gao 원저 한국어 AsciiDoc 번역판 (MIT) | [PDF](output/pdf/slam_in_autonomous_driving/book.pdf) | [GitHub](https://github.com/y30n9ju1v/slam-in-autonomous-driving) |
 
 ---
 

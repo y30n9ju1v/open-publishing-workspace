@@ -292,7 +292,8 @@ def postprocess_typst(source: str) -> str:
             line = re.sub(r"(?<!\\)(\])(?=[\(\[\.])", r"\1;", line)
             replacements = {
                 "dot.circle.big": "dot.o", "dot.circle": "dot.o", "plus.circle.big": "plus.o",
-                "plus.circle": "plus.o", "times.circle.big": "times.o", "times.circle": "times.o",
+                "plus.circle": "plus.o", "minus.circle.big": "minus.o", "minus.circle": "minus.o",
+                "times.circle.big": "times.o", "times.circle": "times.o",
                 "angle.l": "chevron.l", "angle.r": "chevron.r", "epsilon.alt": "epsilon",
                 "tilde.equiv": "approx", "arrow.r.not": "arrow.r.stroked",
             }

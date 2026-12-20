@@ -88,3 +88,11 @@ cover_title = "wgpu로 배우는\n현대 그래픽스"
 cover_subtitle = "Learn wgpu 한국어 번역판"
 cover_author = "Ben Hansen (sotrh)"
 cover_translator = "y30n9ju1v@gmail.com"
+
+[books.slam_in_autonomous_driving]
+source = "books/slam_in_autonomous_driving/index.adoc"
+output = "output/pdf/slam_in_autonomous_driving/book.pdf"
+cover_title = "자율주행과 로보틱스를 위한\nSLAM"
+cover_subtitle = "SLAM in Robotics and Autonomous Driving 한국어 번역판"
+cover_author = "Xiang Gao"
+cover_translator = "y30n9ju1v@gmail.com"
