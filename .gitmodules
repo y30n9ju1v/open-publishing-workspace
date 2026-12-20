@@ -37,3 +37,6 @@
 [submodule "books/slam_in_autonomous_driving"]
 	path = books/slam_in_autonomous_driving
 	url = https://github.com/y30n9ju1v/slam-in-autonomous-driving.git
+[submodule "books/micro_lie_theory_for_slam"]
+	path = books/micro_lie_theory_for_slam
+	url = https://github.com/y30n9ju1v/micro-lie-theory-for-slam.git

@@ -96,3 +96,11 @@ cover_title = "자율주행과 로보틱스를 위한\nSLAM"
 cover_subtitle = "SLAM in Robotics and Autonomous Driving 한국어 번역판"
 cover_author = "Xiang Gao"
 cover_translator = "y30n9ju1v@gmail.com"
+
+[books.micro_lie_theory_for_slam]
+source = "books/micro_lie_theory_for_slam/index.adoc"
+output = "output/pdf/micro_lie_theory_for_slam/book.pdf"
+cover_title = "마이크로 리 이론과\n4주 SLAM 기초 워크북"
+cover_subtitle = "A micro Lie theory for state estimation in robotics 한국어판"
+cover_author = "Joan Solà, Jeremie Deray, Dinesh Atchuthan"
+cover_translator = "y30n9ju1v@gmail.com"
