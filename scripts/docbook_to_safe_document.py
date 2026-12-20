@@ -46,22 +46,22 @@ def plain_text(node: ET.Element | None) -> str:
         return ""
     parts: list[str] = []
 
-    def _collect(el: ET.Element, in_equation: bool = False) -> None:
+    def _collect(el: ET.Element, in_equation: bool = False, is_root: bool = False) -> None:
         name = tag(el)
         eq = in_equation or name in ("inlineequation", "equation", "informalequation")
         # Avoid duplicating equation text: Asciidoctor emits both <alt> and <mathphrase>
         if eq and name == "alt":
-            if el.tail:
+            if not is_root and el.tail:
                 parts.append(el.tail)
             return
         if el.text:
             parts.append(el.text)
         for child_el in el:
-            _collect(child_el, eq)
-        if el.tail:
+            _collect(child_el, eq, False)
+        if not is_root and el.tail:
             parts.append(el.tail)
 
-    _collect(node)
+    _collect(node, False, True)
     return "".join(parts).strip()
 
 
@@ -430,6 +430,11 @@ class Converter:
             return [self.code(node)]
         if kind == "informalequation" or kind == "equation":
             tex = plain_text(child(node, "alt")) or plain_text(child(node, "mathphrase"))
+            # MiTeX does not support \begin{equation}/\label{...} inside math blocks.
+            tex = re.sub(r"\\label\{[^}]*\}", "", tex)
+            tex = re.sub(r"^\s*\\begin\{equation\*?\}\s*", "", tex)
+            tex = re.sub(r"\s*\\end\{equation\*?\}\s*$", "", tex)
+            tex = tex.replace(r"\textrm{", r"\mathrm{").strip()
             return [{"type": "mathBlock", "id": node.get(XML_ID), "caption": plain_text(child(node, "title")) or None, "tex": tex, "location": loc()}]
         if kind == "itemizedlist":
             return [self.list_block(node, False)]
