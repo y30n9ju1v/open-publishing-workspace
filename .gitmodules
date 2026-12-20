@@ -43,3 +43,6 @@
 [submodule "books/math_for_ml_and_graphics"]
 	path = books/math_for_ml_and_graphics
 	url = https://github.com/y30n9ju1v/math-for-ml-and-graphics.git
+[submodule "books/learn_tla_plus"]
+	path = books/learn_tla_plus
+	url = https://github.com/y30n9ju1v/learn-tla-plus.git

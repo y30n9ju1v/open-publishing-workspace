@@ -31,6 +31,9 @@ FONT_PATHS = [
 RAW_PDF_TOKENS = re.compile(
     r"latexmath:|stem:\[|include::|<<[A-Za-z0-9_.:-]+(?:,[^>\n]+)?>>"
 )
+RAW_PDF_TOKENS_ALLOW_TUPLES = re.compile(
+    r"latexmath:|stem:\[|include::|<<(?:ch|sec|fig|tbl|app|eq)-[A-Za-z0-9_.:-]+(?:,[^>\n]+)?>>"
+)
 BROKEN_ASCII_IDENTIFIER = re.compile(r"[A-Za-z0-9_]\u200b[A-Za-z0-9_]")
 LONG_CODE_IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_]{47,}")
 MAX_INLINE_CODE_CHARS = 120
@@ -153,14 +156,19 @@ def suspicious_inline_code(document: dict[str, Any]) -> list[str]:
     return fragments
 
 
-def validate_pdf_text(pdf_path: Path, expected_code_identifiers: set[str]) -> None:
+def validate_pdf_text(
+    pdf_path: Path,
+    expected_code_identifiers: set[str],
+    allow_angle_tuples: bool = False,
+) -> None:
     result = subprocess.run(
         ["pdftotext", str(pdf_path), "-"],
         check=True,
         capture_output=True,
         text=True,
     )
-    match = RAW_PDF_TOKENS.search(result.stdout)
+    pattern = RAW_PDF_TOKENS_ALLOW_TUPLES if allow_angle_tuples else RAW_PDF_TOKENS
+    match = pattern.search(result.stdout)
     if match:
         excerpt = result.stdout[max(0, match.start() - 60): match.end() + 60].replace("\n", " ")
         raise RuntimeError(f"raw AsciiDoc token remained in {pdf_path}: {excerpt}")
@@ -415,7 +423,11 @@ def render_book(book_id: str, defaults: dict[str, Any], config: dict[str, Any], 
                 root=str(book_dir),
                 font_paths=[path for path in FONT_PATHS if os.path.isdir(path)],
             )
-            validate_pdf_text(output, long_code_identifiers(request["document"]))
+            validate_pdf_text(
+                output,
+                long_code_identifiers(request["document"]),
+                allow_angle_tuples=bool(config.get("allow_angle_tuples", False)),
+            )
             audit_pdf_fonts(output)
         finally:
             typst_path.unlink(missing_ok=True)
