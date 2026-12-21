@@ -126,3 +126,10 @@ output = "output/pdf/nand2ai_sw/book.pdf"
 cover_title = "NAND에서 AI까지\nOS · 소프트웨어 편"
 cover_subtitle = "Lean 4로 검증한 RV32I · GPU · NPU 위에 올리는 미니 커널과 런타임"
 cover_author = "y30n9ju1v@gmail.com"
+
+[books.nand2ai_robotics]
+source = "books/nand2ai/robotics/index.adoc"
+output = "output/pdf/nand2ai_robotics/book.pdf"
+cover_title = "NAND에서 AI까지\n자율 로봇 제어 편"
+cover_subtitle = "증명된 RV32I · GPU · NPU · OS로 짓는 2륜 자율 주행 로버"
+cover_author = "y30n9ju1v@gmail.com"
