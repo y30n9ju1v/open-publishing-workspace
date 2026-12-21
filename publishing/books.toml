@@ -140,3 +140,10 @@ output = "output/pdf/nand2ai_robotics/book.pdf"
 cover_title = "NAND에서 AI까지 4\n자율 로봇 제어 편"
 cover_subtitle = "증명된 RV32I · GPU · NPU · OS로 짓는 2륜 자율 주행 로버"
 cover_author = "y30n9ju1v@gmail.com"
+
+[books.nand2ai_slam]
+source = "books/nand2ai/slam/index.adoc"
+output = "output/pdf/nand2ai_slam/book.pdf"
+cover_title = "NAND에서 AI까지 5\n검증된 2D SLAM 편"
+cover_subtitle = "RV32I · GPU · NPU · 자율 로버 위에 올리는 지도작성과 루프 클로저"
+cover_author = "y30n9ju1v@gmail.com"
