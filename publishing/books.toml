@@ -113,23 +113,30 @@ cover_subtitle = "D2L Mathematics for Deep Learning 한국어판 + Python/viser 
 cover_author = "Brent Werness, Rachel Hu 외 (D2L 원저)"
 cover_translator = "y30n9ju1v@gmail.com"
 
-[books.nand2ai_hw]
-source = "books/nand2ai/hw/index.adoc"
-output = "output/pdf/nand2ai_hw/book.pdf"
-cover_title = "NAND에서 AI까지\n하드웨어 편"
-cover_subtitle = "Lean 4로 증명하며 만드는 RISC-V CPU, GPU(+HDMI), NPU, 그리고 Transformer"
+[books.nand2ai_hw_cpu]
+source = "books/nand2ai/hw-cpu/index.adoc"
+output = "output/pdf/nand2ai_hw_cpu/book.pdf"
+cover_title = "NAND에서 AI까지 1\nRV32I CPU · 컴파일러 편"
+cover_subtitle = "Lean 4로 증명하며 NAND 게이트에서 RISC-V CPU와 최소 OS까지 짓기"
+cover_author = "y30n9ju1v@gmail.com"
+
+[books.nand2ai_hw_accel]
+source = "books/nand2ai/hw-accel/index.adoc"
+output = "output/pdf/nand2ai_hw_accel/book.pdf"
+cover_title = "NAND에서 AI까지 2\nGPU · NPU · Transformer 편"
+cover_subtitle = "SIMT 병렬 코어, DVI/HDMI, 시스톨릭 어레이 NPU, 미니 트랜스포머 추론"
 cover_author = "y30n9ju1v@gmail.com"
 
 [books.nand2ai_sw]
 source = "books/nand2ai/sw/index.adoc"
 output = "output/pdf/nand2ai_sw/book.pdf"
-cover_title = "NAND에서 AI까지\nOS · 소프트웨어 편"
+cover_title = "NAND에서 AI까지 3\nOS · 소프트웨어 편"
 cover_subtitle = "Lean 4로 검증한 RV32I · GPU · NPU 위에 올리는 미니 커널과 런타임"
 cover_author = "y30n9ju1v@gmail.com"
 
 [books.nand2ai_robotics]
 source = "books/nand2ai/robotics/index.adoc"
 output = "output/pdf/nand2ai_robotics/book.pdf"
-cover_title = "NAND에서 AI까지\n자율 로봇 제어 편"
+cover_title = "NAND에서 AI까지 4\n자율 로봇 제어 편"
 cover_subtitle = "증명된 RV32I · GPU · NPU · OS로 짓는 2륜 자율 주행 로버"
 cover_author = "y30n9ju1v@gmail.com"
