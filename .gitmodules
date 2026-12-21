@@ -43,3 +43,6 @@
 [submodule "books/math_for_ml_and_graphics"]
 	path = books/math_for_ml_and_graphics
 	url = https://github.com/y30n9ju1v/math-for-ml-and-graphics.git
+[submodule "books/nand2ai"]
+	path = books/nand2ai
+	url = https://github.com/y30n9ju1v/nand2ai.git

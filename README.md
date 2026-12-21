@@ -6,7 +6,7 @@
 
 ```text
 open-publishing-workspace/
-├── books/          # AsciiDoc 기반 오픈 도서 원고 서브모듈 (13종)
+├── books/          # AsciiDoc 기반 오픈 도서 원고 서브모듈 (14종)
 ├── tools/          # 도서 집필 오케스트레이션 및 AsciiDoc → Typst 코어 (2종)
 ├── publishing/     # 워크스페이스 출판 매니페스트(books.toml) 및 Typst CLI 어댑터
 ├── scripts/        # PDF 렌더링, 출판 위생 검사, PDF 자동 품질 검증 스크립트
@@ -28,6 +28,7 @@ open-publishing-workspace/
 | `books/learning_for_3d_vision` | **입문자를 위한 친절한 3D 비전 딥러닝** | CMU 16-825 울트라 러닝 가이드 | [PDF](output/pdf/learning_for_3d_vision/book.pdf) | [GitHub](https://github.com/y30n9ju1v/Learning-for-3D-Vision) |
 | `books/math_for_ml_and_graphics` | **머신러닝과 그래픽스를 위한 수학** | D2L 수학 부록 한국어판 + Python/`viser` 시각화 (CC BY-SA 4.0 / MIT) | [PDF](output/pdf/math_for_ml_and_graphics/book.pdf) | [GitHub](https://github.com/y30n9ju1v/math-for-ml-and-graphics) |
 | `books/micro_lie_theory_for_slam` | **마이크로 리 이론과 4주 SLAM 기초 워크북** | Joan Solà 외 원저(arXiv:1812.01537) 번역 + Python 드릴 (CC BY-NC-SA 4.0) | [PDF](output/pdf/micro_lie_theory_for_slam/book.pdf) | [GitHub](https://github.com/y30n9ju1v/micro-lie-theory-for-slam) |
+| `books/nand2ai` | **NAND에서 AI까지** | Lean 4로 증명하며 만드는 RISC-V(RV32I) CPU · GPU(+DVI/HDMI) · NPU · Transformer | [PDF](output/pdf/nand2ai/book.pdf) | [GitHub](https://github.com/y30n9ju1v/nand2ai) |
 | `books/learn_wgpu` | **wgpu로 배우는 현대 그래픽스 (Learn wgpu)** | Ben Hansen(sotrh) 원저 한국어 AsciiDoc 번역판 (MIT) | [PDF](output/pdf/learn_wgpu/book.pdf) | [GitHub](https://github.com/y30n9ju1v/learn-wgpu) |
 | `books/neural_graphics` | **뉴럴 그래픽스 독학 동반서** | CMU 15-474/674 커리큘럼 비공식 학습 가이드 | [PDF](output/pdf/neural_graphics/book.pdf) | [GitHub](https://github.com/y30n9ju1v/Neural-Graphics) |
 | `books/ray_tracing_in_one_weekend` | **주말에 끝내는 레이 트레이싱** | Peter Shirley 외 원저 한국어 번역·각색판 (Python + `viser` 에디션) | [PDF](output/pdf/ray_tracing_in_one_weekend/book.pdf) | [GitHub](https://github.com/y30n9ju1v/Ray-Tracing-in-One-Weekend) |

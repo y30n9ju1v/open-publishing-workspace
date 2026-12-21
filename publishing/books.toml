@@ -112,3 +112,10 @@ cover_title = "머신러닝과 그래픽스를 위한\n수학"
 cover_subtitle = "D2L Mathematics for Deep Learning 한국어판 + Python/viser 시각화"
 cover_author = "Brent Werness, Rachel Hu 외 (D2L 원저)"
 cover_translator = "y30n9ju1v@gmail.com"
+
+[books.nand2ai]
+source = "books/nand2ai/index.adoc"
+output = "output/pdf/nand2ai/book.pdf"
+cover_title = "NAND에서 AI까지"
+cover_subtitle = "Lean 4로 증명하며 만드는 RISC-V CPU, GPU, NPU, 그리고 Transformer"
+cover_author = "y30n9ju1v@gmail.com"
