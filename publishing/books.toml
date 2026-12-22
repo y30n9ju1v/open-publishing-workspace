@@ -123,8 +123,15 @@ cover_author = "y30n9ju1v@gmail.com"
 [books.nand2ai_hw_accel]
 source = "books/nand2ai/hw-accel/index.adoc"
 output = "output/pdf/nand2ai_hw_accel/book.pdf"
-cover_title = "NAND에서 AI까지 2\nGPU · NPU · Transformer 편"
-cover_subtitle = "SIMT 병렬 코어, DVI/HDMI, 시스톨릭 어레이 NPU, 미니 트랜스포머 추론"
+cover_title = "NAND에서 AI까지 2\nGPU · NPU 가속기 편"
+cover_subtitle = "SIMT 병렬 코어, DVI/HDMI, 시스톨릭 어레이 NPU와 비전 추론"
+cover_author = "y30n9ju1v@gmail.com"
+
+[books.nand2ai_bonus_transformer]
+source = "books/nand2ai/bonus-transformer/index.adoc"
+output = "output/pdf/nand2ai_bonus_transformer/book.pdf"
+cover_title = "NAND에서 AI까지 별책\n미니 트랜스포머 추론 편"
+cover_subtitle = "NPU · GPU · KV 캐시로 어텐션 추론을 설계하는 선택 부록"
 cover_author = "y30n9ju1v@gmail.com"
 
 [books.nand2ai_sw]
