@@ -46,3 +46,6 @@
 [submodule "books/nand2ai"]
 	path = books/nand2ai
 	url = https://github.com/y30n9ju1v/nand2ai.git
+[submodule "books/seven_sketches_in_compositionality"]
+	path = books/seven_sketches_in_compositionality
+	url = https://github.com/y30n9ju1v/Seven-Sketches-in-Compositionality.git
