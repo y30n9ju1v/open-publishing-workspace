@@ -9,17 +9,17 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import tempfile
 import tomllib
 from typing import Any
-import xml.etree.ElementTree as ET
-import zipfile
 
 import typst
 
 
 WORKSPACE_ROOT = Path(__file__).resolve().parent.parent
 MANIFEST_PATH = WORKSPACE_ROOT / "publishing" / "books.toml"
+PDF_CHECKER = WORKSPACE_ROOT / "tools" / "asciidoc-typst" / "scripts" / "check_pdf.py"
 CLI_MANIFEST = WORKSPACE_ROOT / "tools" / "asciidoc-typst" / "rust" / "Cargo.toml"
 CLI_BINARY = (
     WORKSPACE_ROOT
@@ -36,20 +36,6 @@ FONT_PATHS = [
     "/System/Library/Fonts",
     "/System/Library/Fonts/Supplemental",
 ]
-RAW_PDF_TOKENS = re.compile(
-    r"latexmath:|stem:\[|include::|<<[A-Za-z0-9_.:-]+(?:,[^>\n]+)?>>"
-)
-RAW_PDF_TOKENS_ALLOW_TUPLES = re.compile(
-    r"latexmath:|stem:\[|include::|<<(?:ch|sec|fig|tbl|app|eq)-[A-Za-z0-9_.:-]+(?:,[^>\n]+)?>>"
-)
-BROKEN_ASCII_IDENTIFIER = re.compile(r"[A-Za-z0-9_]\u200b[A-Za-z0-9_]")
-LONG_CODE_IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_]{47,}")
-MAX_INLINE_CODE_CHARS = 120
-PREFERRED_PDF_FONT_PREFIXES = (
-    "KoPubWorldDotum",
-    "D2Coding",
-    "NewCMMath",
-)
 READING_PROFILES: dict[str, dict[str, Any]] = {
     "screen-reference": {
         "body_justification": False,
@@ -117,146 +103,15 @@ def publication_options(defaults: dict[str, Any], config: dict[str, Any]) -> dic
     }
 
 
-def build_cli() -> None:
+def build_cli(*, offline: bool = False) -> None:
+    cmd = ["cargo", "build", "--release", "--locked", "--manifest-path", str(CLI_MANIFEST)]
+    if offline:
+        cmd.append("--offline")
     subprocess.run(
-        [
-            "cargo",
-            "build",
-            "--release",
-            "--offline",
-            "--manifest-path",
-            str(CLI_MANIFEST),
-        ],
+        cmd,
         cwd=WORKSPACE_ROOT,
         check=True,
     )
-
-
-def long_code_identifiers(document: dict[str, Any]) -> set[str]:
-    identifiers: set[str] = set()
-
-    def visit(value: Any) -> None:
-        if isinstance(value, dict):
-            if value.get("type") == "code" and isinstance(value.get("code"), str):
-                identifiers.update(LONG_CODE_IDENTIFIER.findall(value["code"]))
-            for child in value.values():
-                visit(child)
-        elif isinstance(value, list):
-            for child in value:
-                visit(child)
-
-    visit(document)
-    return identifiers
-
-
-def suspicious_inline_code(document: dict[str, Any]) -> list[str]:
-    """Find inline code spans likely produced by a swallowed closing marker."""
-    fragments: list[str] = []
-
-    def visit(value: Any) -> None:
-        if isinstance(value, dict):
-            inline = value.get("value")
-            if (
-                value.get("type") == "code"
-                and isinstance(inline, str)
-                and len(inline) > MAX_INLINE_CODE_CHARS
-            ):
-                fragments.append(inline)
-            for child in value.values():
-                visit(child)
-        elif isinstance(value, list):
-            for child in value:
-                visit(child)
-
-    visit(document)
-    return fragments
-
-
-def validate_pdf_text(
-    pdf_path: Path,
-    expected_code_identifiers: set[str],
-    allow_angle_tuples: bool = False,
-) -> None:
-    result = subprocess.run(
-        ["pdftotext", str(pdf_path), "-"],
-        check=True,
-        capture_output=True,
-        text=True,
-    )
-    pattern = RAW_PDF_TOKENS_ALLOW_TUPLES if allow_angle_tuples else RAW_PDF_TOKENS
-    match = pattern.search(result.stdout)
-    if match:
-        excerpt = result.stdout[max(0, match.start() - 60): match.end() + 60].replace("\n", " ")
-        raise RuntimeError(f"raw AsciiDoc token remained in {pdf_path}: {excerpt}")
-    broken = BROKEN_ASCII_IDENTIFIER.search(result.stdout)
-    if broken:
-        excerpt = result.stdout[max(0, broken.start() - 60): broken.end() + 60].replace("\n", " ")
-        raise RuntimeError(f"zero-width break corrupted an identifier in {pdf_path}: {excerpt}")
-    missing = sorted(token for token in expected_code_identifiers if token not in result.stdout)
-    if missing:
-        raise RuntimeError(
-            f"code copy fidelity failed in {pdf_path}; missing identifiers: "
-            f"{', '.join(missing[:5])}"
-        )
-
-
-def validate_epub(epub_path: Path) -> None:
-    """Validate EPUB 3 archive structure, manifest items, and XML well-formedness."""
-    with zipfile.ZipFile(epub_path) as zf:
-        infos = zf.infolist()
-        if not infos or infos[0].filename != "mimetype":
-            raise RuntimeError(f"{epub_path}: first ZIP entry must be 'mimetype'")
-        if infos[0].compress_type != zipfile.ZIP_STORED:
-            raise RuntimeError(f"{epub_path}: 'mimetype' must be stored uncompressed")
-        if zf.read("mimetype") != b"application/epub+zip":
-            raise RuntimeError(f"{epub_path}: invalid mimetype content")
-        names = set(zf.namelist())
-        for name in names:
-            if name.endswith((".xml", ".opf", ".xhtml")):
-                ET.fromstring(zf.read(name))
-        opf = ET.fromstring(zf.read("OEBPS/content.opf"))
-        ns = {"opf": "http://www.idpf.org/2007/opf"}
-        for item in opf.findall(".//opf:manifest/opf:item", ns):
-            href = "OEBPS/" + item.attrib["href"]
-            if href not in names:
-                raise RuntimeError(f"{epub_path}: manifest item missing from archive: {href}")
-
-
-def normalize_pdf_font_name(name: str) -> str:
-    return re.sub(r"^[A-Z]{6}\+", "", name)
-
-
-def audit_pdf_fonts(pdf_path: Path) -> None:
-    result = subprocess.run(
-        ["pdffonts", str(pdf_path)],
-        check=True,
-        capture_output=True,
-        text=True,
-    )
-    fonts = {
-        normalize_pdf_font_name(line.split()[0])
-        for line in result.stdout.splitlines()[2:]
-        if line.split()
-    }
-    if not any(font.startswith("KoPubWorldDotum") for font in fonts):
-        raise RuntimeError(f"KoPubWorldDotum is not embedded in {pdf_path}")
-    if not any(font.startswith("D2Coding") for font in fonts):
-        raise RuntimeError(f"D2Coding is not embedded in {pdf_path}")
-    last_resort = sorted(font for font in fonts if "LastResort" in font)
-    if last_resort:
-        raise RuntimeError(
-            f"fallback glyph font embedded in {pdf_path}: {', '.join(last_resort)}"
-        )
-    unexpected = sorted(
-        font
-        for font in fonts
-        if not font.startswith(PREFERRED_PDF_FONT_PREFIXES)
-    )
-    if unexpected:
-        print(
-            f"[WARN] {pdf_path.name}: non-profile asset fonts: "
-            f"{', '.join(unexpected)}"
-        )
 
 
 def postprocess_typst(source: str) -> str:
@@ -324,14 +179,9 @@ def render_book(book_id: str, defaults: dict[str, Any], config: dict[str, Any], 
                 *cover_cli_args(config),
             ]
             subprocess.run(cmd, cwd=book_dir, check=True)
-            document = json.loads(safe_json_path.read_text(encoding="utf-8"))
-            malformed_inline_code = suspicious_inline_code(document)
-            if malformed_inline_code:
-                excerpt = malformed_inline_code[0][:160].replace("\n", " ")
-                raise RuntimeError(
-                    "suspiciously long inline code span; check unmatched or constrained "
-                    f"backticks near: {excerpt}"
-                )
+            subprocess.run(
+                [sys.executable, str(PDF_CHECKER), "preflight", str(safe_json_path)], check=True
+            )
             typst_source = postprocess_typst(typst_path.read_text(encoding="utf-8"))
             typst_path.write_text(typst_source, encoding="utf-8")
             if keep_typst:
@@ -344,12 +194,13 @@ def render_book(book_id: str, defaults: dict[str, Any], config: dict[str, Any], 
                 root=str(book_dir),
                 font_paths=[path for path in FONT_PATHS if os.path.isdir(path)],
             )
-            validate_pdf_text(
-                output,
-                long_code_identifiers(document),
-                allow_angle_tuples=bool(config.get("allow_angle_tuples", False)),
-            )
-            audit_pdf_fonts(output)
+            check_cmd = [
+                sys.executable, str(PDF_CHECKER), "postflight", str(output),
+                "--safe-json", str(safe_json_path),
+            ]
+            if config.get("allow_angle_tuples", False):
+                check_cmd.append("--allow-angle-tuples")
+            subprocess.run(check_cmd, check=True)
         finally:
             typst_path.unlink(missing_ok=True)
     return output
@@ -362,8 +213,9 @@ def render_book_epub(book_id: str, defaults: dict[str, Any], config: dict[str, A
     output = (WORKSPACE_ROOT / epub_rel).resolve()
     output.parent.mkdir(parents=True, exist_ok=True)
 
-    with tempfile.TemporaryDirectory(prefix=f"publish-epub-{book_id}-") as temporary:
+    with tempfile.TemporaryDirectory(prefix=".publish-epub-", dir=output.parent) as temporary:
         options_path = Path(temporary) / "options.json"
+        staged_epub = Path(temporary) / "book.epub"
         options_path.write_text(
             json.dumps(publication_options(defaults, config), ensure_ascii=False),
             encoding="utf-8",
@@ -373,7 +225,7 @@ def render_book_epub(book_id: str, defaults: dict[str, Any], config: dict[str, A
             "epub",
             str(source),
             "-o",
-            str(output),
+            str(staged_epub),
             "--options",
             str(options_path),
             "--book-dir",
@@ -381,7 +233,7 @@ def render_book_epub(book_id: str, defaults: dict[str, Any], config: dict[str, A
             *cover_cli_args(config),
         ]
         subprocess.run(cmd, cwd=book_dir, check=True)
-    validate_epub(output)
+        staged_epub.replace(output)
     return output
 
 
@@ -395,13 +247,14 @@ def main() -> int:
         help="Output format (default: pdf)",
     )
     parser.add_argument("--keep-typst", action="store_true")
+    parser.add_argument("--offline", action="store_true", help="Build the CLI from cached Cargo dependencies")
     args = parser.parse_args()
     defaults, books = load_manifest()
     targets = args.books or list(books)
     unknown = sorted(set(targets) - set(books))
     if unknown:
         parser.error(f"Unknown book IDs: {', '.join(unknown)}")
-    build_cli()
+    build_cli(offline=args.offline)
     for book_id in targets:
         if args.format in {"pdf", "both"}:
             output = render_book(book_id, defaults, books[book_id], args.keep_typst)

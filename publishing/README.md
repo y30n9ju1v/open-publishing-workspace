@@ -23,6 +23,14 @@ uv run python scripts/render_books_epub.py computer_vision
 uv run python scripts/render_books_typst.py --format both computer_vision
 ```
 
+The CLI build uses the checked-in Cargo lockfile. Pass `--offline` to either
+script when the Cargo dependency cache is already populated.
+
+The CLI validates EPUB packages as part of rendering and exposes
+`asciidoc-typst validate-epub <file.epub>` for existing files. The workspace PDF
+commands delegate per-file checks to `tools/asciidoc-typst/scripts/check_pdf.py`
+and use the manifest to select books and summarize results.
+
 Run the publication hygiene checks:
 
 ```sh
