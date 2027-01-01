@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render workspace books through Asciidoctor AST and asciidoc-typst."""
+"""Render workspace books to PDF and/or EPUB 3 using the standalone asciidoc-typst CLI."""
 
 from __future__ import annotations
 
@@ -12,16 +12,24 @@ import subprocess
 import tempfile
 import tomllib
 from typing import Any
+import xml.etree.ElementTree as ET
+import zipfile
 
 import typst
-
-from docbook_to_safe_document import convert_docbook
 
 
 WORKSPACE_ROOT = Path(__file__).resolve().parent.parent
 MANIFEST_PATH = WORKSPACE_ROOT / "publishing" / "books.toml"
-CLI_MANIFEST = WORKSPACE_ROOT / "publishing" / "asciidoc_typst_cli" / "Cargo.toml"
-CLI_BINARY = WORKSPACE_ROOT / "publishing" / "asciidoc_typst_cli" / "target" / "release" / "workspace-asciidoc-typst-cli"
+CLI_MANIFEST = WORKSPACE_ROOT / "tools" / "asciidoc-typst" / "rust" / "Cargo.toml"
+CLI_BINARY = (
+    WORKSPACE_ROOT
+    / "tools"
+    / "asciidoc-typst"
+    / "rust"
+    / "target"
+    / "release"
+    / "asciidoc-typst"
+)
 FONT_PATHS = [
     str(Path.home() / "Library" / "Fonts"),
     "/Library/Fonts",
@@ -72,6 +80,7 @@ def publication_options(defaults: dict[str, Any], config: dict[str, Any]) -> dic
         if key not in {
             "source",
             "output",
+            "epub_output",
             "cover_title",
             "cover_subtitle",
             "cover_author",
@@ -110,7 +119,14 @@ def publication_options(defaults: dict[str, Any], config: dict[str, Any]) -> dic
 
 def build_cli() -> None:
     subprocess.run(
-        ["cargo", "build", "--release", "--manifest-path", str(CLI_MANIFEST)],
+        [
+            "cargo",
+            "build",
+            "--release",
+            "--offline",
+            "--manifest-path",
+            str(CLI_MANIFEST),
+        ],
         cwd=WORKSPACE_ROOT,
         check=True,
     )
@@ -184,6 +200,28 @@ def validate_pdf_text(
         )
 
 
+def validate_epub(epub_path: Path) -> None:
+    """Validate EPUB 3 archive structure, manifest items, and XML well-formedness."""
+    with zipfile.ZipFile(epub_path) as zf:
+        infos = zf.infolist()
+        if not infos or infos[0].filename != "mimetype":
+            raise RuntimeError(f"{epub_path}: first ZIP entry must be 'mimetype'")
+        if infos[0].compress_type != zipfile.ZIP_STORED:
+            raise RuntimeError(f"{epub_path}: 'mimetype' must be stored uncompressed")
+        if zf.read("mimetype") != b"application/epub+zip":
+            raise RuntimeError(f"{epub_path}: invalid mimetype content")
+        names = set(zf.namelist())
+        for name in names:
+            if name.endswith((".xml", ".opf", ".xhtml")):
+                ET.fromstring(zf.read(name))
+        opf = ET.fromstring(zf.read("OEBPS/content.opf"))
+        ns = {"opf": "http://www.idpf.org/2007/opf"}
+        for item in opf.findall(".//opf:manifest/opf:item", ns):
+            href = "OEBPS/" + item.attrib["href"]
+            if href not in names:
+                raise RuntimeError(f"{epub_path}: manifest item missing from archive: {href}")
+
+
 def normalize_pdf_font_name(name: str) -> str:
     return re.sub(r"^[A-Z]{6}\+", "", name)
 
@@ -238,126 +276,17 @@ def postprocess_typst(source: str) -> str:
     return "\n".join(output) + "\n"
 
 
-def sanitize_footnotes(source: str) -> str:
-    """Make legacy footnote macros safe for Asciidoctor's attribute parser.
-
-    Several manuscripts contain nested `[]` code/list literals inside
-    `footnote:[...]`. Asciidoctor treats the first unescaped `]` as the macro
-    end and can emit malformed DocBook. We retain the note as a real footnote
-    and reduce unsafe nested markup to readable plain text, while preserving
-    `latexmath`/`stem` spans that Asciidoctor can parse safely.
-    """
-    marker = "footnote:["
-    output: list[str] = []
-    cursor = 0
-    while cursor < len(source):
-        start = source.find(marker, cursor)
-        if start < 0:
-            output.append(source[cursor:])
-            break
-        output.append(source[cursor:start])
-        depth = 1
-        index = start + len(marker)
-        escaped = False
-        while index < len(source) and depth:
-            char = source[index]
-            if escaped:
-                escaped = False
-            elif char == "\\":
-                escaped = True
-            elif char == "[":
-                depth += 1
-            elif char == "]":
-                depth -= 1
-            index += 1
-        if depth:
-            output.append(source[start:])
-            break
-        content = source[start + len(marker): index - 1]
-        math_spans: list[str] = []
-
-        def preserve_math(match: re.Match[str]) -> str:
-            placeholder = f"ASCIIDOCTORMATHPLACEHOLDER{len(math_spans)}TOKEN"
-            math_spans.append(match.group(0))
-            return placeholder
-
-        content = re.sub(r"(?:latexmath|stem):\[[^]]*\]", preserve_math, content)
-        content = re.sub(r"``([^`]*)``|`([^`]*)`", lambda m: m.group(1) or m.group(2), content)
-        content = re.sub(r"\*\*([^*]*)\*\*|__([^_]*)__", lambda m: m.group(1) or m.group(2), content)
-        content = content.replace("[", "(").replace("]", ")")
-        content = content.replace("_", r"\_").replace("*", r"\*")
-        content = re.sub(r"\s+", " ", content).strip()
-        for math_index, math_span in enumerate(math_spans):
-            content = content.replace(
-                f"ASCIIDOCTORMATHPLACEHOLDER{math_index}TOKEN",
-                math_span,
-            )
-        if output and output[-1] and not output[-1][-1].isspace():
-            output.append(" ")
-        output.append(f"footnote:[{content}]")
-        cursor = index
-    return "".join(output)
-
-
-def sanitize_legacy_markup(source: str) -> str:
-    """Normalize Markdown-style emphasis outside verbatim block delimiters."""
-    source = sanitize_footnotes(source)
-    verbatim_delimiters = {"----", "....", "++++", "____", "|==="}
-    active_delimiter: str | None = None
-    output: list[str] = []
-    for line in source.splitlines(keepends=True):
-        stripped = line.strip()
-        if stripped in verbatim_delimiters:
-            active_delimiter = None if active_delimiter == stripped else stripped
-            output.append(line)
-            continue
-        if active_delimiter is None:
-            # A single backtick is constrained monospace in AsciiDoc. Its
-            # closing marker is ignored when immediately followed by a Korean
-            # particle (for example, `` `false`로 ``), which can swallow the
-            # rest of a paragraph. Normalize legacy Markdown-style spans to
-            # AsciiDoc's unconstrained double-backtick form.
-            def normalize_inline_code(match: re.Match[str]) -> str:
-                value = match.group(1)
-                # A bare plus is also AsciiDoc's passthrough delimiter. Keep
-                # it inside an explicit passthrough nested in the monospace
-                # span so the operator cannot consume adjacent inline markup.
-                if value == "+":
-                    return "``pass:[+]``"
-                return f"``{value}``"
-
-            line = re.sub(r"(?<!`)`([^`\n]+)`(?!`)", normalize_inline_code, line)
-            # Paired plus signs in ordinary prose can be interpreted as an
-            # AsciiDoc passthrough span (for example, repeated mentions of
-            # C++). Preserve the language name without changing its styling.
-            line = re.sub(
-                r"(?<!pass:\[)(?<!`)C\+\+(?!`)",
-                "pass:[C++]",
-                line,
-            )
-            # Unconstrained AsciiDoc emphasis (`**...**`, `__...__`) is valid.
-            # Only drop a strong wrapper when it encloses nested code markup;
-            # that legacy Markdown combination produces crossed DocBook tags.
-            line = re.sub(r"\*\*([^*\n]*`[^*\n]*)\*\*", r"\1", line)
-            # `_n_에` is not constrained emphasis because the closing marker
-            # touches a Korean word character. Promote simple symbolic terms
-            # to AsciiDoc's unconstrained form so tags cannot span paragraphs.
-            line = re.sub(
-                r"(?<![A-Za-z0-9_-])_([A-Za-z0-9]+)_(?![A-Za-z0-9_-])",
-                r"__\1__",
-                line,
-            )
-        output.append(line)
-    return "".join(output)
-
-
-def prepare_source_tree(book_dir: Path, destination: Path) -> Path:
-    for source in book_dir.rglob("*.adoc"):
-        relative = source.relative_to(book_dir)
-        target = destination / relative
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(sanitize_legacy_markup(source.read_text(encoding="utf-8")), encoding="utf-8")
-    return destination
+def cover_cli_args(config: dict[str, Any]) -> list[str]:
+    args: list[str] = []
+    if config.get("cover_title"):
+        args.extend(["--cover-title", config["cover_title"]])
+    if config.get("cover_subtitle"):
+        args.extend(["--cover-subtitle", config["cover_subtitle"]])
+    if config.get("cover_author"):
+        args.extend(["--cover-author", config["cover_author"]])
+    if config.get("cover_translator"):
+        args.extend(["--cover-translator", config["cover_translator"]])
+    return args
 
 
 def render_book(book_id: str, defaults: dict[str, Any], config: dict[str, Any], keep_typst: bool) -> Path:
@@ -369,53 +298,45 @@ def render_book(book_id: str, defaults: dict[str, Any], config: dict[str, Any], 
 
     with tempfile.TemporaryDirectory(prefix=f"publish-{book_id}-") as temporary:
         temp_dir = Path(temporary)
-        docbook_path = temp_dir / "book.xml"
-        request_path = temp_dir / "request.json"
-        source_tree = prepare_source_tree(book_dir, temp_dir / "source")
+        options_path = temp_dir / "options.json"
+        safe_json_path = temp_dir / "safe-document.json"
+        options_path.write_text(
+            json.dumps(publication_options(defaults, config), ensure_ascii=False),
+            encoding="utf-8",
+        )
         # Typst resolves document-relative assets from the source file and
         # requires the entrypoint to live below its project root. Keep this
         # transient entrypoint beside index.adoc, then remove it in finally.
         typst_path = book_dir / ".book-typst-build.typ"
-        subprocess.run(
-            ["asciidoctor", "-b", "docbook5", "-o", str(docbook_path), source.name],
-            cwd=source_tree,
-            check=True,
-        )
-        request = convert_docbook(docbook_path, book_dir, template, publication_options(defaults, config))
-        malformed_inline_code = suspicious_inline_code(request["document"])
-        if malformed_inline_code:
-            excerpt = malformed_inline_code[0][:160].replace("\n", " ")
-            raise RuntimeError(
-                "suspiciously long inline code span; check unmatched or constrained "
-                f"backticks near: {excerpt}"
-            )
-        if config.get("cover_title"):
-            request["cover"]["title"] = config["cover_title"]
-        if config.get("cover_subtitle"):
-            request["cover"]["subtitle"] = config["cover_subtitle"]
-        if config.get("cover_author"):
-            request["cover"]["author"] = config["cover_author"]
-            request["document"]["metadata"]["author"] = config["cover_author"]
-        if config.get("cover_translator"):
-            translator = config["cover_translator"]
-            request["cover"]["translator"] = translator
-            author = request["document"]["metadata"]["author"]
-            request["document"]["metadata"]["author"] = f"{author}; translated by {translator}"
-        request_path.write_text(json.dumps(request, ensure_ascii=False), encoding="utf-8")
         try:
-            subprocess.run(
-                [str(CLI_BINARY), "--input", str(request_path), "--typst-out", str(typst_path)],
-                cwd=book_dir,
-                check=True,
-            )
+            cmd = [
+                str(CLI_BINARY),
+                "typst",
+                str(source),
+                "-o",
+                str(typst_path),
+                "--options",
+                str(options_path),
+                "--template",
+                template,
+                "--safe-json-out",
+                str(safe_json_path),
+                *cover_cli_args(config),
+            ]
+            subprocess.run(cmd, cwd=book_dir, check=True)
+            document = json.loads(safe_json_path.read_text(encoding="utf-8"))
+            malformed_inline_code = suspicious_inline_code(document)
+            if malformed_inline_code:
+                excerpt = malformed_inline_code[0][:160].replace("\n", " ")
+                raise RuntimeError(
+                    "suspiciously long inline code span; check unmatched or constrained "
+                    f"backticks near: {excerpt}"
+                )
             typst_source = postprocess_typst(typst_path.read_text(encoding="utf-8"))
             typst_path.write_text(typst_source, encoding="utf-8")
             if keep_typst:
                 (output.parent / "book.typ").write_text(typst_source, encoding="utf-8")
             else:
-                # A previous diagnostic build may have used --keep-typst.
-                # Normal publication builds must not leave that stale source
-                # beside the PDF and make it look like a required artifact.
                 (output.parent / "book.typ").unlink(missing_ok=True)
             typst.compile(
                 str(typst_path),
@@ -425,7 +346,7 @@ def render_book(book_id: str, defaults: dict[str, Any], config: dict[str, Any], 
             )
             validate_pdf_text(
                 output,
-                long_code_identifiers(request["document"]),
+                long_code_identifiers(document),
                 allow_angle_tuples=bool(config.get("allow_angle_tuples", False)),
             )
             audit_pdf_fonts(output)
@@ -434,9 +355,45 @@ def render_book(book_id: str, defaults: dict[str, Any], config: dict[str, Any], 
     return output
 
 
+def render_book_epub(book_id: str, defaults: dict[str, Any], config: dict[str, Any]) -> Path:
+    source = (WORKSPACE_ROOT / config["source"]).resolve()
+    book_dir = source.parent
+    epub_rel = config.get("epub_output") or f"output/epub/{book_id}/book.epub"
+    output = (WORKSPACE_ROOT / epub_rel).resolve()
+    output.parent.mkdir(parents=True, exist_ok=True)
+
+    with tempfile.TemporaryDirectory(prefix=f"publish-epub-{book_id}-") as temporary:
+        options_path = Path(temporary) / "options.json"
+        options_path.write_text(
+            json.dumps(publication_options(defaults, config), ensure_ascii=False),
+            encoding="utf-8",
+        )
+        cmd = [
+            str(CLI_BINARY),
+            "epub",
+            str(source),
+            "-o",
+            str(output),
+            "--options",
+            str(options_path),
+            "--book-dir",
+            str(book_dir),
+            *cover_cli_args(config),
+        ]
+        subprocess.run(cmd, cwd=book_dir, check=True)
+    validate_epub(output)
+    return output
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("books", nargs="*", help="Book IDs from publishing/books.toml")
+    parser.add_argument(
+        "--format",
+        choices=["pdf", "epub", "both"],
+        default="pdf",
+        help="Output format (default: pdf)",
+    )
     parser.add_argument("--keep-typst", action="store_true")
     args = parser.parse_args()
     defaults, books = load_manifest()
@@ -446,9 +403,14 @@ def main() -> int:
         parser.error(f"Unknown book IDs: {', '.join(unknown)}")
     build_cli()
     for book_id in targets:
-        output = render_book(book_id, defaults, books[book_id], args.keep_typst)
-        size_mb = output.stat().st_size / (1024 * 1024)
-        print(f"[PASS] {book_id}: {output.relative_to(WORKSPACE_ROOT)} ({size_mb:.2f} MB)")
+        if args.format in {"pdf", "both"}:
+            output = render_book(book_id, defaults, books[book_id], args.keep_typst)
+            size_mb = output.stat().st_size / (1024 * 1024)
+            print(f"[PASS] {book_id} (PDF): {output.relative_to(WORKSPACE_ROOT)} ({size_mb:.2f} MB)")
+        if args.format in {"epub", "both"}:
+            output = render_book_epub(book_id, defaults, books[book_id])
+            size_mb = output.stat().st_size / (1024 * 1024)
+            print(f"[PASS] {book_id} (EPUB): {output.relative_to(WORKSPACE_ROOT)} ({size_mb:.2f} MB)")
     return 0
 
 
