@@ -6,12 +6,13 @@
 
 ```text
 open-publishing-workspace/
-├── books/          # AsciiDoc 기반 오픈 도서 원고 서브모듈 (14종)
-├── tools/          # 도서 집필 오케스트레이션 및 AsciiDoc → Typst 코어 (2종)
-├── publishing/     # 워크스페이스 출판 매니페스트(books.toml) 및 Typst CLI 어댑터
-├── scripts/        # PDF 렌더링, 출판 위생 검사, PDF 자동 품질 검증 스크립트
+├── books/          # AsciiDoc 기반 오픈 도서 원고 서브모듈 (15종)
+├── tools/          # 도서 집필 오케스트레이션 및 AsciiDoc → Typst / EPUB 3 코어 (2종)
+├── publishing/     # 워크스페이스 출판 매니페스트(books.toml)
+├── scripts/        # PDF/EPUB 렌더링, 출판 위생 검사, 자동 품질 검증 스크립트
 ├── output/pdf/     # publishing/books.toml 기준으로 빌드·버전 관리되는 완성 PDF
-└── Makefile        # 빌드·검증·서브모듈 동기화 단축 명령
+├── output/epub/    # publishing/books.toml 기준으로 생성되는 EPUB 3 패키지
+└── Makefile        # 빌드·검증·테스트·서브모듈 동기화 단축 명령
 ```
 
 ---
@@ -32,6 +33,7 @@ open-publishing-workspace/
 | `books/learn_wgpu` | **wgpu로 배우는 현대 그래픽스 (Learn wgpu)** | Ben Hansen(sotrh) 원저 한국어 AsciiDoc 번역판 (MIT) | [PDF](output/pdf/learn_wgpu/book.pdf) | [GitHub](https://github.com/y30n9ju1v/learn-wgpu) |
 | `books/neural_graphics` | **뉴럴 그래픽스** | CMU 15-474/674 기반 · 텍스처 압축·디노이징·프레임 보간·뉴럴 셰이딩 | [PDF](output/pdf/neural_graphics/book.pdf) | [GitHub](https://github.com/y30n9ju1v/Neural-Graphics) |
 | `books/ray_tracing_in_one_weekend` | **주말에 끝내는 레이 트레이싱** | Peter Shirley 외 원저 한국어 번역·각색판 (Python + `viser` 에디션) | [PDF](output/pdf/ray_tracing_in_one_weekend/book.pdf) | [GitHub](https://github.com/y30n9ju1v/Ray-Tracing-in-One-Weekend) |
+| `books/seven_sketches_in_compositionality` | **구성의 일곱 스케치 (Seven Sketches in Compositionality)** | Brendan Fong · David I. Spivak 원저 한국어 AsciiDoc 번역판 | [PDF](output/pdf/seven_sketches_in_compositionality/book.pdf) | [GitHub](https://github.com/y30n9ju1v/Seven-Sketches-in-Compositionality) |
 | `books/sicp_in_lean4` | **컴퓨터 프로그램의 구조와 해석 (Lean 4 판)** | Abelson & Sussman 원저(SICP) Lean 4 한국어 번안판 (CC BY-SA 4.0) | [PDF](output/pdf/sicp_in_lean4/book.pdf) | [GitHub](https://github.com/y30n9ju1v/sicp-in-lean4) |
 | `books/slam_in_autonomous_driving` | **자율주행과 로보틱스를 위한 SLAM** | Xiang Gao 원저 한국어 AsciiDoc 번역판 (MIT) | [PDF](output/pdf/slam_in_autonomous_driving/book.pdf) | [GitHub](https://github.com/y30n9ju1v/slam-in-autonomous-driving) |
 
@@ -41,7 +43,7 @@ open-publishing-workspace/
 
 | 디렉터리 | 설명 | 원격 저장소 |
 | --- | --- | --- |
-| `tools/asciidoc-typst` | AsciiDoc → SafeDocument → Typst 출판 변환 파이프라인 | [GitHub](https://github.com/y30n9ju1v/asciidoc-typst) |
+| `tools/asciidoc-typst` | AsciiDoc → SafeDocument → Typst / EPUB 3 출판 변환 파이프라인 | [GitHub](https://github.com/y30n9ju1v/asciidoc-typst) |
 | `tools/book-orchestra` | IT·엔지니어링 도서 집필 및 출판을 위한 멀티 에이전트 오케스트레이션 프레임워크 | [GitHub](https://github.com/y30n9ju1v/book-orchestra) |
 
 ---
@@ -62,24 +64,31 @@ make sync-submodules
 # 또는: git submodule update --init --recursive
 ```
 
-### PDF 빌드 및 품질 검증
+### PDF / EPUB 3 빌드 및 품질 검증
 
-PDF 출판 정책과 산출물은 워크스페이스가 관리합니다. 원고 서브모듈 안의
-`book.pdf`를 덮어쓰지 않고 `output/pdf/<book-id>/book.pdf`에 생성하며,
-완성된 PDF는 워크스페이스 저장소에서 버전 관리합니다.
+출판 정책과 산출물은 워크스페이스가 관리합니다. 원고 서브모듈 안의
+`book.pdf` / `book.epub`을 덮어쓰지 않고 `output/pdf/<book-id>/book.pdf` 및
+`output/epub/<book-id>/book.epub`에 생성하며, 완성된 PDF는 워크스페이스
+저장소에서 버전 관리합니다.
 
 ```bash
-# 대표 도서 한 권 렌더링
+# 대표 도서 한 권 렌더링 (PDF / EPUB 3)
 make render-one BOOK=computer_graphics_from_scratch
+make render-epub-one BOOK=computer_graphics_from_scratch
 
 # publishing/books.toml에 등록된 전체 도서 렌더링
 make render
+make render-epub
 
 # 서브모듈 출판 위생 검사
 make check
 
-# 생성된 전체 PDF 자동 품질 검증 (페이지 수, 폰트 임베딩, 마크업 누출 검사)
+# 생성된 PDF / EPUB 3 자동 품질 검증
 make verify
+make verify-epub
+
+# Rust + Python 출판 파이프라인 단위 테스트
+make test
 
 # 위생 검사 + PDF 품질 검증 일괄 실행
 make ci
@@ -88,9 +97,11 @@ make ci
 직접 스크립트를 호출할 수도 있습니다.
 
 ```bash
-uv run python scripts/render_books_typst.py [book_id ...]
+uv run python scripts/render_books_typst.py [book_id ...] [--format pdf|epub|both]
+uv run python scripts/render_books_epub.py [book_id ...]
 uv run python scripts/check_publishing_hygiene.py
 uv run python scripts/verify_pdfs.py [book_id ...] [--strict]
+uv run python scripts/verify_epubs.py [book_id ...] [--require-all]
 ```
 
 ---
